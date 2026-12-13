@@ -1,4 +1,5 @@
 import os
+import time
 from dotenv import load_dotenv
 from google import genai
 
@@ -20,7 +21,7 @@ if not API_KEY:
 
 client = genai.Client(api_key=API_KEY)
 
-MODEL = "gemini-3.6-flash"
+MODEL = "gemini-3.5-flash-lite"
 
 
 # =========================================================
@@ -28,6 +29,7 @@ MODEL = "gemini-3.6-flash"
 # =========================================================
 
 from garo_dictionary import GARO_DICTIONARY
+from dictionary_1905 import search_1905_dictionary
 
 
 # =========================================================
@@ -210,26 +212,30 @@ it came from the dictionary.
 
 def ask_garona(question):
 
-    try:
+    for attempt in range(3):
 
-        response = client.models.generate_content(
+        try:
 
-            model=MODEL,
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=question,
+                config={
+                    "system_instruction": SYSTEM_PROMPT,
+                    "temperature": 0.7,
+                    "thinking_config": {"thinking_level": "low"}
+                }
+            )
 
-            contents=question,
+            return response.text
 
-            config={
-                "system_instruction": SYSTEM_PROMPT,
-                "temperature": 0.7
-            }
+        except Exception as e:
 
-        )
+            print("AI ERROR:", e)
 
-        return response.text
+            if "503" in str(e) and attempt < 2:
+                wait = 2 ** (attempt + 1)
+                print(f"Gemini is busy. Retrying in {wait} seconds...")
+                time.sleep(wait)
+                continue
 
-
-    except Exception as e:
-
-        print("AI ERROR:", e)
-
-        return None
+            return None

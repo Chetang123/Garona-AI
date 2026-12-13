@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Garona AI — Lamp Login</title>
+<title>Garona AI — Login</title>
 
 <style>
 
@@ -49,319 +49,7 @@ body {
    LIGHT AFTER PULL
 ===================================================== */
 
-.room.light-on {
 
-    background:
-
-        radial-gradient(
-            ellipse at 30% 45%,
-            rgba(255, 190, 75, .20),
-            transparent 35%
-        ),
-
-        radial-gradient(
-            ellipse at 50% 50%,
-            rgba(255, 170, 50, .08),
-            transparent 60%
-        ),
-
-        #080706;
-}
-
-
-/* =====================================================
-   LAMP
-===================================================== */
-
-.lamp {
-    position: absolute;
-
-    left: 15%;
-    top: 22%;
-
-    width: 180px;
-    height: 400px;
-
-    transition: transform 1s ease;
-}
-
-
-/* =====================================================
-   LAMP SHADE
-===================================================== */
-
-.shade {
-
-    position: absolute;
-
-    top: 0;
-    left: 20px;
-
-    width: 100px;
-    height: 38px;
-
-    border-radius:
-        55px 55px 12px 12px;
-
-    background:
-        linear-gradient(
-            #29292e,
-            #101014
-        );
-
-    border: 1px solid #35353b;
-
-    z-index: 5;
-}
-
-
-.shade::after {
-
-    content: "";
-
-    position: absolute;
-
-    bottom: -4px;
-    left: 8px;
-
-    width: 84px;
-    height: 8px;
-
-    border-radius: 50%;
-
-    background: #080809;
-}
-
-
-/* =====================================================
-   BULB
-===================================================== */
-
-.bulb {
-
-    position: absolute;
-
-    top: 32px;
-    left: 68px;
-
-    width: 20px;
-    height: 20px;
-
-    border-radius: 50%;
-
-    background: #111114;
-
-    border: 2px solid #4b302b;
-
-    transition:
-        background .8s ease,
-        box-shadow .8s ease;
-}
-
-
-.room.light-on .bulb {
-
-    background: #ffe29a;
-
-    border-color: #ffbd5b;
-
-    box-shadow:
-
-        0 0 10px #ffd16a,
-        0 0 30px #ffb84d,
-        0 0 70px rgba(255,170,55,.9),
-        0 0 130px rgba(255,160,40,.5);
-}
-
-
-/* =====================================================
-   LAMP STAND
-===================================================== */
-
-.stand {
-
-    position: absolute;
-
-    top: 35px;
-    left: 77px;
-
-    width: 3px;
-    height: 275px;
-
-    background:
-        linear-gradient(
-            #242429,
-            #111114
-        );
-}
-
-
-/* =====================================================
-   LAMP BASE
-===================================================== */
-
-.base {
-
-    position: absolute;
-
-    left: 45px;
-    bottom: 40px;
-
-    width: 68px;
-    height: 10px;
-
-    border-radius: 50%;
-
-    background: #17171b;
-
-    box-shadow:
-        0 4px 10px rgba(0,0,0,.8);
-}
-
-
-/* =====================================================
-   LIGHT CONE
-===================================================== */
-
-.light-cone {
-
-    position: absolute;
-
-    top: 38px;
-    left: 78px;
-
-    width: 10px;
-    height: 10px;
-
-    opacity: 0;
-
-    pointer-events: none;
-
-    transition:
-        opacity 1s ease;
-}
-
-
-.room.light-on .light-cone {
-
-    opacity: 1;
-
-    width: 250px;
-    height: 300px;
-
-    left: -45px;
-
-    background:
-
-        linear-gradient(
-            to bottom,
-            rgba(255,205,110,.25),
-            rgba(255,180,70,.08),
-            transparent
-        );
-
-    clip-path:
-
-        polygon(
-            48% 0,
-            52% 0,
-            100% 100%,
-            0 100%
-        );
-
-    filter: blur(8px);
-}
-
-
-/* =====================================================
-   ROPE
-===================================================== */
-
-.rope-area {
-
-    position: absolute;
-
-    top: 48px;
-    left: 77px;
-
-    width: 60px;
-    height: 180px;
-
-    z-index: 20;
-
-    touch-action: none;
-}
-
-
-.rope {
-
-    position: absolute;
-
-    top: 0;
-    left: 28px;
-
-    width: 2px;
-    height: 70px;
-
-    background: #84786b;
-
-    transform-origin: top;
-}
-
-
-/* =====================================================
-   ROPE HANDLE
-===================================================== */
-
-.rope-handle {
-
-    position: absolute;
-
-    top: 64px;
-    left: 17px;
-
-    width: 24px;
-    height: 24px;
-
-    border-radius: 50%;
-
-    border: 4px solid #a75e43;
-
-    background: #111;
-
-    cursor: grab;
-
-    z-index: 30;
-
-    box-shadow:
-        0 0 10px rgba(200,100,60,.3);
-}
-
-
-.rope-handle:active {
-    cursor: grabbing;
-}
-
-
-.rope-handle::after {
-
-    content: "";
-
-    position: absolute;
-
-    width: 5px;
-    height: 5px;
-
-    background: #ffe7a7;
-
-    border-radius: 50%;
-
-    left: 50%;
-    bottom: -7px;
-
-    transform:
-        translateX(-50%);
-}
 
 
 /* =====================================================
@@ -418,7 +106,7 @@ body {
    SHOW LOGIN
 ===================================================== */
 
-.room.login-visible .login-card {
+.room .login-card {
 
     opacity: 1;
 
@@ -650,18 +338,6 @@ body {
 
 @media(max-width:800px) {
 
-    .lamp {
-
-        left: 18%;
-
-        transform:
-            scale(.75);
-
-        transform-origin:
-            top left;
-    }
-
-
     .login-card {
 
         right: 4%;
@@ -672,21 +348,6 @@ body {
 
 
 @media(max-width:600px) {
-
-    .lamp {
-
-        left: 50%;
-
-        top: 4%;
-
-        transform:
-            translateX(-50%)
-            scale(.55);
-
-        transform-origin:
-            top center;
-    }
-
 
     .login-card {
 
@@ -709,7 +370,7 @@ body {
     }
 
 
-    .room.login-visible .login-card {
+    .room .login-card {
 
         transform:
 
@@ -728,45 +389,6 @@ body {
 
 
 <div class="room" id="room">
-
-
-    <!-- =================================================
-         LAMP
-    ================================================== -->
-
-    <div class="lamp">
-
-        <div class="shade"></div>
-
-        <div class="bulb"></div>
-
-        <div class="light-cone"></div>
-
-        <div class="stand"></div>
-
-        <div class="base"></div>
-
-
-        <!-- ROPE -->
-
-        <div
-            class="rope-area"
-            id="ropeArea">
-
-            <div
-                class="rope"
-                id="rope">
-            </div>
-
-            <button
-                type="button"
-                class="rope-handle"
-                id="ropeHandle">
-            </button>
-
-        </div>
-
-    </div>
 
 
     <!-- =================================================
@@ -906,15 +528,6 @@ body {
    ELEMENTS
 ===================================================== */
 
-const room =
-    document.getElementById("room");
-
-const rope =
-    document.getElementById("rope");
-
-const handle =
-    document.getElementById("ropeHandle");
-
 const usernameInput =
     document.getElementById("username");
 
@@ -947,174 +560,7 @@ const switchButton =
    VARIABLES
 ===================================================== */
 
-let dragging = false;
-
-let startY = 0;
-
-let pullDistance = 0;
-
-let activated = false;
-
 let signupMode = false;
-
-
-/* =====================================================
-   START PULL
-===================================================== */
-
-handle.addEventListener(
-    "pointerdown",
-    function(e) {
-
-        if (activated)
-            return;
-
-        dragging = true;
-
-        startY = e.clientY;
-
-        handle.setPointerCapture(
-            e.pointerId
-        );
-
-    }
-);
-
-
-/* =====================================================
-   DRAG ROPE
-===================================================== */
-
-window.addEventListener(
-    "pointermove",
-    function(e) {
-
-        if (
-            !dragging ||
-            activated
-        )
-            return;
-
-        pullDistance =
-            e.clientY - startY;
-
-
-        if (pullDistance < 0)
-            pullDistance = 0;
-
-
-        if (pullDistance > 70)
-            pullDistance = 70;
-
-
-        rope.style.height =
-            (70 + pullDistance) + "px";
-
-
-        handle.style.transform =
-            "translateY(" +
-            pullDistance +
-            "px)";
-
-
-        if (pullDistance >= 45) {
-
-            activateLamp();
-
-        }
-
-    }
-);
-
-
-/* =====================================================
-   RELEASE
-===================================================== */
-
-window.addEventListener(
-    "pointerup",
-    function() {
-
-        if (
-            !dragging ||
-            activated
-        )
-            return;
-
-        dragging = false;
-
-        rope.style.transition =
-            "height .35s ease";
-
-        handle.style.transition =
-            "transform .35s ease";
-
-        rope.style.height =
-            "70px";
-
-        handle.style.transform =
-            "translateY(0)";
-
-
-        setTimeout(
-            () => {
-
-                rope.style.transition = "";
-
-                handle.style.transition = "";
-
-            },
-            400
-        );
-
-    }
-);
-
-
-/* =====================================================
-   ACTIVATE LAMP
-===================================================== */
-
-function activateLamp() {
-
-    if (activated)
-        return;
-
-    activated = true;
-
-    dragging = false;
-
-
-    room.classList.add(
-        "light-on"
-    );
-
-
-    setTimeout(
-        function() {
-
-            room.classList.add(
-                "login-visible"
-            );
-
-        },
-        650
-    );
-
-
-    rope.style.transition =
-        "height .4s ease";
-
-    handle.style.transition =
-        "transform .4s ease";
-
-    rope.style.height =
-        "70px";
-
-    handle.style.transform =
-        "translateY(0)";
-
-}
 
 
 /* =====================================================
