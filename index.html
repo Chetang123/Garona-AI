@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garo AI — Your Language Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">G</div><div><b>Garo AI</b><small>Language companion</small></div></div>
+      <button class="new-chat" id="newChat">＋ New chat</button>
+      <div class="side-label">YOUR ASSISTANT</div>
+      <div class="side-note">Ask questions, practise English, or explore the Garo language.</div>
+      <div class="sidebar-bottom">Made with R VERDE 💚</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">R VERDE AI</div>
+        <span class="status"><i></i> AI assistant</span>
+      </header>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark">G</div>
+          <p class="eyebrow">WELCOME TO R VERDE AI</p>
+          <h1>Your language.<br><span>Your voice.</span></h1>
+          <p class="welcome-text">A friendly AI space to explore the Any language, learn, translate, and ask anything.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Help me learn basic Garo greetings.">👋 <span>Learn Garo greetings</span></button>
+            <button class="suggestion" data-prompt="Translate a simple English sentence into Garo and explain it.">🌿 <span>English to Garo</span></button>
+            <button class="suggestion" data-prompt="Tell me about the Garo language.">📖 <span>About the Garo language</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" placeholder="Message Garo AI..." aria-label="Message Garo AI"></textarea>
+          <button type="button" class="tool-btn" id="voiceBtn" title="Speak your message" aria-label="Voice input">🎙</button>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">↑</button>
+        </form>
+        <p class="disclaimer">R VERDE AI can make mistakes. Please verify important translations.</p>
+      </footer>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
