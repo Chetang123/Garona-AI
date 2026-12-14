@@ -1,12 +1,14 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
-from tutor import ask_garona
+from tutor import ask_garona, count_garona_tokens
 import sqlite3
 import os
 import uuid
 import subprocess
 from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
 CORS(app, supports_credentials=True)
@@ -19,7 +21,8 @@ app.secret_key = os.environ.get("SECRET_KEY")
 if not app.secret_key:
     raise RuntimeError("SECRET_KEY is missing. Set it in your .env or deployment environment.")
 
-FREE_CREDITS = 20
+DAILY_TOKEN_LIMIT = 10000
+IST = ZoneInfo('Asia/Kolkata')
 DATABASE = Path(__file__).resolve().parent / "database" / "garona_users.db"
 DATABASE.parent.mkdir(parents=True, exist_ok=True)
 
@@ -36,7 +39,7 @@ VOICE_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # =========================================================
 
 def get_db():
-    conn = sqlite3.connect(str(DATABASE))
+    conn = sqlite3.connect(str(DATABASE), timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -76,6 +79,28 @@ def init_db():
         )
     """)
 
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS daily_token_usage (
+            user_id INTEGER NOT NULL,
+            usage_date TEXT NOT NULL,
+            used_tokens INTEGER NOT NULL DEFAULT 0,
+            reserved_tokens INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, usage_date),
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS daily_token_reservations (
+            reservation_id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            usage_date TEXT NOT NULL,
+            reserved_tokens INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'reserved',
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
     conn.commit()
     conn.close()
 
@@ -83,6 +108,184 @@ def init_db():
 # Create database when app starts
 init_db()
 
+
+
+def current_ist_date():
+    return datetime.now(IST).date().isoformat()
+
+
+def reserve_daily_tokens(user_id, token_count):
+    """Atomically reserve tokens and create a unique reservation."""
+
+    if not isinstance(token_count, int) or token_count <= 0:
+        raise ValueError("Invalid token reservation.")
+
+    usage_date = current_ist_date()
+    reservation_id = str(uuid.uuid4())
+    conn = get_db()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        conn.execute(
+            """INSERT OR IGNORE INTO daily_token_usage
+               (user_id, usage_date, used_tokens, reserved_tokens)
+               VALUES (?, ?, 0, 0)""",
+            (user_id, usage_date)
+        )
+
+        row = conn.execute(
+            """SELECT used_tokens, reserved_tokens
+               FROM daily_token_usage
+               WHERE user_id=? AND usage_date=?""",
+            (user_id, usage_date)
+        ).fetchone()
+
+        if row["used_tokens"] + row["reserved_tokens"] + token_count > DAILY_TOKEN_LIMIT:
+            conn.rollback()
+            return None
+
+        conn.execute(
+            """UPDATE daily_token_usage
+               SET reserved_tokens = reserved_tokens + ?
+               WHERE user_id=? AND usage_date=?""",
+            (token_count, user_id, usage_date)
+        )
+
+        conn.execute(
+            """INSERT INTO daily_token_reservations
+               (reservation_id, user_id, usage_date, reserved_tokens, status)
+               VALUES (?, ?, ?, ?, 'reserved')""",
+            (reservation_id, user_id, usage_date, token_count)
+        )
+
+        conn.commit()
+
+        return {
+            "reservation_id": reservation_id,
+            "user_id": user_id,
+            "usage_date": usage_date,
+            "reserved_tokens": token_count
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+
+def settle_daily_tokens(reservation, actual_tokens=None):
+    """Settle a reservation exactly once."""
+
+    charge = actual_tokens
+
+    if charge is None:
+        charge = reservation["reserved_tokens"]
+
+    if not isinstance(charge, int) or charge <= 0:
+        raise ValueError("Invalid actual token usage.")
+
+    conn = get_db()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        row = conn.execute(
+            """SELECT user_id, usage_date, reserved_tokens, status
+               FROM daily_token_reservations
+               WHERE reservation_id=?""",
+            (reservation["reservation_id"],)
+        ).fetchone()
+
+        if row is None or row["status"] != "reserved":
+            raise RuntimeError("Reservation is missing or already settled.")
+
+        conn.execute(
+            """UPDATE daily_token_usage
+               SET used_tokens = used_tokens + ?,
+                   reserved_tokens = reserved_tokens - ?
+               WHERE user_id=? AND usage_date=?
+                 AND reserved_tokens >= ?""",
+            (
+                charge,
+                row["reserved_tokens"],
+                row["user_id"],
+                row["usage_date"],
+                row["reserved_tokens"]
+            )
+        )
+
+        if conn.execute("SELECT changes()").fetchone()[0] != 1:
+            raise RuntimeError("Daily token reservation could not be settled.")
+
+        conn.execute(
+            """UPDATE daily_token_reservations
+               SET status='settled'
+               WHERE reservation_id=? AND status='reserved'""",
+            (reservation["reservation_id"],)
+        )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+
+def release_daily_tokens(reservation):
+    """Release a reservation exactly once after generation failure."""
+
+    conn = get_db()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        row = conn.execute(
+            """SELECT user_id, usage_date, reserved_tokens, status
+               FROM daily_token_reservations
+               WHERE reservation_id=?""",
+            (reservation["reservation_id"],)
+        ).fetchone()
+
+        if row is None or row["status"] != "reserved":
+            raise RuntimeError("Reservation is missing or already processed.")
+
+        conn.execute(
+            """UPDATE daily_token_usage
+               SET reserved_tokens = reserved_tokens - ?
+               WHERE user_id=? AND usage_date=?
+                 AND reserved_tokens >= ?""",
+            (
+                row["reserved_tokens"],
+                row["user_id"],
+                row["usage_date"],
+                row["reserved_tokens"]
+            )
+        )
+
+        if conn.execute("SELECT changes()").fetchone()[0] != 1:
+            raise RuntimeError("Daily token reservation could not be released.")
+
+        conn.execute(
+            """UPDATE daily_token_reservations
+               SET status='released'
+               WHERE reservation_id=? AND status='reserved'""",
+            (reservation["reservation_id"],)
+        )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 
 def get_owned_conversation(user_id, conversation_id):
@@ -302,7 +505,6 @@ def signup():
         session["user_id"] = user_id
         session["username"] = username
         session["email"] = email
-        session["credits"] = FREE_CREDITS
 
         session.modified = True
 
@@ -374,7 +576,6 @@ def login():
         session["user_id"] = user["id"]
         session["username"] = user["username"]
         session["email"] = user["email"]
-        session["credits"] = FREE_CREDITS
         session.modified = True
 
         return jsonify({
@@ -410,27 +611,64 @@ def logout():
 
 @app.route("/chat")
 def chat():
-
-    # Must be logged in
     if "user_id" not in session:
         return redirect("/")
-
-    # Give credits if they don't exist
-    if "credits" not in session:
-        session["credits"] = FREE_CREDITS
-        session.modified = True
 
     return render_template("index.html")
 
 
-# =========================================================
-# ASK GARONA AI
-# =========================================================
+def generate_with_daily_limit(user_id, question):
+    """Generate Gemini response under the shared daily token allowance."""
+
+    try:
+        input_tokens = count_garona_tokens(question)
+    except Exception as e:
+        print("TOKEN COUNT ERROR:", str(e))
+        return None, "count_error"
+
+    reservation_amount = input_tokens + 2048
+    reservation = reserve_daily_tokens(user_id, reservation_amount)
+
+    if reservation is None:
+        return None, "limit"
+
+    try:
+        result = ask_garona(question, max_output_tokens=2048)
+    except Exception as e:
+        print("GEMINI GENERATION ERROR:", str(e))
+        result = None
+
+    if result is None:
+        try:
+            settle_daily_tokens(reservation, None)
+        except Exception as e:
+            print("TOKEN SETTLEMENT ERROR:", str(e))
+            return None, "accounting_error"
+
+        return None, "generation_error"
+
+    try:
+        actual_tokens = result.get("total_tokens")
+
+        if result.get("usage_unknown"):
+            actual_tokens = None
+
+        settle_daily_tokens(reservation, actual_tokens)
+
+    except Exception as e:
+        print("TOKEN SETTLEMENT ERROR:", str(e))
+        return None, "accounting_error"
+
+    return result, "success"
+
 
 @app.route("/ask", methods=["POST"])
 def ask():
     if "user_id" not in session:
-        return jsonify({"error": "Please log in first.", "login_required": True}), 401
+        return jsonify({
+            "error": "Please log in first.",
+            "login_required": True
+        }), 401
 
     try:
         data = request.get_json(silent=True) or {}
@@ -451,60 +689,63 @@ def ask():
             if not get_owned_conversation(user_id, conversation_id):
                 return jsonify({"error": "Conversation not found."}), 404
 
-        if "credits" not in session:
-            session["credits"] = FREE_CREDITS
-            session.modified = True
-
-        if session["credits"] <= 0:
-            return jsonify({"credit_finished": True, "credits": 0}), 200
-
         creator_questions = [
             "who created you", "who made you", "who is your creator",
             "who developed you", "who built you", "who developed garona ai",
             "who created garona ai", "who made garona ai", "who built garonaai"
         ]
 
-        normalized_question = question.lower().strip().replace("?", "").replace(".", "")
+        normalized_question = (
+            question.lower().strip().replace("?", "").replace(".", "")
+        )
 
         if normalized_question in creator_questions:
-            answer = "I was created and developed by Chetangku Rangsa Marak, a B.Sc. Physics student from Garo Hills."
+            answer = (
+                "I was created and developed by Chetangku Rangsa Marak, "
+                "a B.Sc. Physics student from Garo Hills."
+            )
         else:
-            answer = ask_garona(question)
+            result, status = generate_with_daily_limit(user_id, question)
 
-        if answer is None:
-            return jsonify({"answer": "Garona AI could not connect to Gemini right now."}), 500
+            if status == "limit":
+                return jsonify({
+                    "daily_limit_reached": True,
+                    "error": "Today's usage limit has been reached. Please try again tomorrow."
+                }), 429
 
-        saved_id = save_chat_turn(user_id, conversation_id, question, answer)
+            if status != "success":
+                return jsonify({
+                    "error": "Garona AI could not complete your request. Please try again."
+                }), 500
+
+            answer = result["answer"]
+
+        saved_id = save_chat_turn(
+            user_id, conversation_id, question, answer
+        )
+
         if saved_id is None:
             return jsonify({"error": "Conversation not found."}), 404
 
-        session["credits"] -= 1
-        session.modified = True
-
         return jsonify({
             "answer": answer,
-            "credits": session["credits"],
             "conversation_id": saved_id
         }), 200
 
     except Exception as e:
         print("APP ERROR:", str(e))
-        return jsonify({"answer": "Garona AI encountered a problem. Check the terminal."}), 500
+        return jsonify({
+            "error": "Garona AI encountered a problem. Please try again."
+        }), 500
 
-
-# =========================================================
-# UPGRADE PAGE
-# =========================================================
-
-
-# =========================================================
-# VOICE CHAT API
-# =========================================================
 
 @app.route("/ask_voice", methods=["POST"])
 def ask_voice():
     if "user_id" not in session:
-        return jsonify({"error": "Please log in first.", "login_required": True}), 401
+        return jsonify({
+            "error": "Please log in first.",
+            "login_required": True
+        }), 401
 
     try:
         data = request.get_json(silent=True) or {}
@@ -513,31 +754,36 @@ def ask_voice():
         if not question:
             return jsonify({"error": "Please ask a question."}), 400
 
-        if "credits" not in session:
-            session["credits"] = FREE_CREDITS
+        result, status = generate_with_daily_limit(
+            session["user_id"], question
+        )
 
-        if session["credits"] <= 0:
-            return jsonify({"credit_finished": True, "credits": 0}), 200
+        if status == "limit":
+            return jsonify({
+                "daily_limit_reached": True,
+                "error": "Today's usage limit has been reached. Please try again tomorrow."
+            }), 429
 
-        answer = ask_garona(question)
+        if status != "success":
+            return jsonify({
+                "error": "Garona AI could not complete your request. Please try again."
+            }), 500
 
-        if answer is None:
-            return jsonify({"error": "Garona AI could not connect to Gemini."}), 500
+        answer = result["answer"]
 
+        # Gemini usage is already settled before voice synthesis.
         filename = generate_voice(answer)
-
-        session["credits"] -= 1
-        session.modified = True
 
         return jsonify({
             "answer": answer,
-            "audio_url": f"/voice/{filename}",
-            "credits": session["credits"]
+            "audio_url": f"/voice/{filename}"
         }), 200
 
     except Exception as e:
         print("VOICE CHAT ERROR:", str(e))
-        return jsonify({"error": "Voice generation failed. Please try again."}), 500
+        return jsonify({
+            "error": "Voice generation failed. Please try again."
+        }), 500
 
 
 @app.route("/api/conversations", methods=["GET"])

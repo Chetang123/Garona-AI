@@ -5,7 +5,6 @@ const input = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
 const voiceBtn = document.getElementById("voiceBtn");
 const voiceStatus = document.getElementById("voiceStatus");
-const creditsDisplay = document.getElementById("creditsDisplay");
 const conversationList = document.getElementById("conversationList");
 const newChatBtn = document.getElementById("newChat");
 const mobileMenu = document.getElementById("mobileMenu");
@@ -68,12 +67,6 @@ function showWaiting() {
     row.querySelector(".message-content").appendChild(dots);
     row.classList.add("waiting-message");
     return row;
-}
-
-function updateCredits(credits) {
-    if (credits !== undefined && credits !== null) {
-        creditsDisplay.textContent = `${credits} credits left`;
-    }
 }
 
 function showError(message) {
@@ -202,21 +195,8 @@ async function sendMessage(text) {
             return;
         }
 
-        if (data.credit_finished) {
-            updateCredits(0);
-            const errorRow = addMessage(
-                "assistant",
-                "You have used all your free credits. Please upgrade to continue."
-            );
-
-            const link = document.createElement("a");
-            link.href = "/upgrade";
-            link.textContent = "Upgrade your account";
-            link.style.color = "#8ab4f8";
-            errorRow.querySelector(".message-content").appendChild(
-                document.createElement("br")
-            );
-            errorRow.querySelector(".message-content").appendChild(link);
+        if (data.daily_limit_reached || response.status === 429) {
+            showError("Today's usage limit has been reached. Please try again tomorrow.");
             return;
         }
 
@@ -234,7 +214,6 @@ async function sendMessage(text) {
             currentConversationId = data.conversation_id;
         }
 
-        updateCredits(data.credits);
         addMessage("assistant", data.answer);
 
         await loadConversations();

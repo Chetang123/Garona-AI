@@ -562,6 +562,9 @@ const switchButton =
 
 let signupMode = false;
 
+// Username is only needed when creating an account.
+usernameInput.style.display = "none";
+
 
 /* =====================================================
    LOGIN / SIGNUP TOGGLE
@@ -621,6 +624,8 @@ function toggleSignup() {
         passwordInput.autocomplete =
             "current-password";
     }
+
+    usernameInput.style.display = signupMode ? "" : "none";
 
 }
 

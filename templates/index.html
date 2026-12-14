@@ -35,6 +35,11 @@
                 <b>GARONA AI</b>
                 <small>Created in Garo Hills</small>
             </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-button">
+                <span>↪</span>
+                <span>Log out</span>
+            </a>
         </div>
     </aside>
 
@@ -51,7 +56,7 @@
 
             <div class="topbar-right">
                 <span class="status"><i></i> AI assistant</span>
-                <span class="credits" id="creditsDisplay">Free plan</span>
+                <span class="credits">Free plan</span>
             </div>
         </header>
 
@@ -154,11 +159,6 @@
                 >↑</button>
 
             </form>
-
-            <p class="disclaimer">
-                GARONA AI can make mistakes. Please verify important
-                information and translations.
-            </p>
 
         </footer>
 
