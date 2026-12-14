@@ -441,6 +441,30 @@ button {
     background: #454545;
 }
 
+.mic-btn {
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border: 1px solid #555555;
+    border-radius: 50%;
+    background: transparent;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+
+.mic-btn:hover {
+    background: #303030;
+    border-color: #888888;
+}
+
+.mic-btn svg {
+    display: block;
+}
+
 
 .send-btn {
     background: #ffffff;
@@ -577,6 +601,7 @@ button {
     }
 
     .tool-btn,
+    .mic-btn,
     .send-btn {
         width: 36px;
         height: 36px;
@@ -724,4 +749,78 @@ button {
 
 .logout-button span:first-child {
     font-size: 18px;
+}
+
+
+
+/* GARONA AI: Markdown and mathematical equation formatting */
+
+.message.assistant .message-content {
+    white-space: normal;
+}
+
+.message.assistant .message-content p {
+    margin: 0 0 14px;
+}
+
+.message.assistant .message-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message.assistant .message-content h1,
+.message.assistant .message-content h2,
+.message.assistant .message-content h3,
+.message.assistant .message-content h4 {
+    margin: 20px 0 10px;
+    line-height: 1.4;
+    font-weight: 700;
+}
+
+.message.assistant .message-content ul,
+.message.assistant .message-content ol {
+    padding-left: 25px;
+    margin: 10px 0 16px;
+}
+
+.message.assistant .message-content li {
+    margin: 6px 0;
+}
+
+.message.assistant .message-content pre {
+    overflow-x: auto;
+    padding: 14px;
+    border-radius: 10px;
+    background: #171717;
+}
+
+.message.assistant .message-content code {
+    overflow-wrap: anywhere;
+}
+
+.message.assistant .message-content blockquote {
+    margin: 12px 0;
+    padding: 8px 14px;
+    border-left: 3px solid #888;
+    background: #202020;
+}
+
+.message.assistant .message-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.message.assistant .message-content th,
+.message.assistant .message-content td {
+    padding: 8px 12px;
+    border: 1px solid #555;
+}
+
+.message.assistant .message-content .katex-display {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px 0;
+    margin: 14px 0;
 }

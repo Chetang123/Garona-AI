@@ -1,12 +1,14 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
-from tutor import ask_garona, count_garona_tokens
+from tutor import ask_garona
 import sqlite3
 import os
 import uuid
 import subprocess
 from pathlib import Path
+from urllib.parse import urlparse
+from ddgs import DDGS
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -21,7 +23,7 @@ app.secret_key = os.environ.get("SECRET_KEY")
 if not app.secret_key:
     raise RuntimeError("SECRET_KEY is missing. Set it in your .env or deployment environment.")
 
-DAILY_TOKEN_LIMIT = 10000
+DAILY_REQUEST_LIMIT = 40
 IST = ZoneInfo('Asia/Kolkata')
 DATABASE = Path(__file__).resolve().parent / "database" / "garona_users.db"
 DATABASE.parent.mkdir(parents=True, exist_ok=True)
@@ -80,23 +82,11 @@ def init_db():
     """)
 
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS daily_token_usage (
+        CREATE TABLE IF NOT EXISTS daily_request_usage (
             user_id INTEGER NOT NULL,
             usage_date TEXT NOT NULL,
-            used_tokens INTEGER NOT NULL DEFAULT 0,
-            reserved_tokens INTEGER NOT NULL DEFAULT 0,
+            request_count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (user_id, usage_date),
-            FOREIGN KEY (user_id) REFERENCES users(id)
-        )
-    """)
-
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS daily_token_reservations (
-            reservation_id TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            usage_date TEXT NOT NULL,
-            reserved_tokens INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'reserved',
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     """)
@@ -114,171 +104,47 @@ def current_ist_date():
     return datetime.now(IST).date().isoformat()
 
 
-def reserve_daily_tokens(user_id, token_count):
-    """Atomically reserve tokens and create a unique reservation."""
-
-    if not isinstance(token_count, int) or token_count <= 0:
-        raise ValueError("Invalid token reservation.")
+def consume_daily_request(user_id):
+    """Atomically allow at most 40 requests per user per IST date."""
 
     usage_date = current_ist_date()
-    reservation_id = str(uuid.uuid4())
     conn = get_db()
 
     try:
         conn.execute("BEGIN IMMEDIATE")
 
         conn.execute(
-            """INSERT OR IGNORE INTO daily_token_usage
-               (user_id, usage_date, used_tokens, reserved_tokens)
-               VALUES (?, ?, 0, 0)""",
+            """INSERT OR IGNORE INTO daily_request_usage
+               (user_id, usage_date, request_count)
+               VALUES (?, ?, 0)""",
             (user_id, usage_date)
         )
 
-        row = conn.execute(
-            """SELECT used_tokens, reserved_tokens
-               FROM daily_token_usage
-               WHERE user_id=? AND usage_date=?""",
-            (user_id, usage_date)
-        ).fetchone()
+        conn.execute(
+            """UPDATE daily_request_usage
+               SET request_count = request_count + 1
+               WHERE user_id = ? AND usage_date = ?
+                 AND request_count < ?""",
+            (user_id, usage_date, DAILY_REQUEST_LIMIT)
+        )
 
-        if row["used_tokens"] + row["reserved_tokens"] + token_count > DAILY_TOKEN_LIMIT:
+        if conn.execute("SELECT changes()").fetchone()[0] != 1:
             conn.rollback()
-            return None
-
-        conn.execute(
-            """UPDATE daily_token_usage
-               SET reserved_tokens = reserved_tokens + ?
-               WHERE user_id=? AND usage_date=?""",
-            (token_count, user_id, usage_date)
-        )
-
-        conn.execute(
-            """INSERT INTO daily_token_reservations
-               (reservation_id, user_id, usage_date, reserved_tokens, status)
-               VALUES (?, ?, ?, ?, 'reserved')""",
-            (reservation_id, user_id, usage_date, token_count)
-        )
-
-        conn.commit()
-
-        return {
-            "reservation_id": reservation_id,
-            "user_id": user_id,
-            "usage_date": usage_date,
-            "reserved_tokens": token_count
-        }
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
-
-
-def settle_daily_tokens(reservation, actual_tokens=None):
-    """Settle a reservation exactly once."""
-
-    charge = actual_tokens
-
-    if charge is None:
-        charge = reservation["reserved_tokens"]
-
-    if not isinstance(charge, int) or charge <= 0:
-        raise ValueError("Invalid actual token usage.")
-
-    conn = get_db()
-
-    try:
-        conn.execute("BEGIN IMMEDIATE")
+            return False
 
         row = conn.execute(
-            """SELECT user_id, usage_date, reserved_tokens, status
-               FROM daily_token_reservations
-               WHERE reservation_id=?""",
-            (reservation["reservation_id"],)
+            """SELECT request_count FROM daily_request_usage
+               WHERE user_id = ? AND usage_date = ?""",
+            (user_id, usage_date)
         ).fetchone()
-
-        if row is None or row["status"] != "reserved":
-            raise RuntimeError("Reservation is missing or already settled.")
-
-        conn.execute(
-            """UPDATE daily_token_usage
-               SET used_tokens = used_tokens + ?,
-                   reserved_tokens = reserved_tokens - ?
-               WHERE user_id=? AND usage_date=?
-                 AND reserved_tokens >= ?""",
-            (
-                charge,
-                row["reserved_tokens"],
-                row["user_id"],
-                row["usage_date"],
-                row["reserved_tokens"]
-            )
-        )
-
-        if conn.execute("SELECT changes()").fetchone()[0] != 1:
-            raise RuntimeError("Daily token reservation could not be settled.")
-
-        conn.execute(
-            """UPDATE daily_token_reservations
-               SET status='settled'
-               WHERE reservation_id=? AND status='reserved'""",
-            (reservation["reservation_id"],)
-        )
 
         conn.commit()
 
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
-
-
-def release_daily_tokens(reservation):
-    """Release a reservation exactly once after generation failure."""
-
-    conn = get_db()
-
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-
-        row = conn.execute(
-            """SELECT user_id, usage_date, reserved_tokens, status
-               FROM daily_token_reservations
-               WHERE reservation_id=?""",
-            (reservation["reservation_id"],)
-        ).fetchone()
-
-        if row is None or row["status"] != "reserved":
-            raise RuntimeError("Reservation is missing or already processed.")
-
-        conn.execute(
-            """UPDATE daily_token_usage
-               SET reserved_tokens = reserved_tokens - ?
-               WHERE user_id=? AND usage_date=?
-                 AND reserved_tokens >= ?""",
-            (
-                row["reserved_tokens"],
-                row["user_id"],
-                row["usage_date"],
-                row["reserved_tokens"]
-            )
+        print(
+            f"PRIVATE USAGE: user={user_id}, date={usage_date}, "
+            f"requests={row['request_count']}/{DAILY_REQUEST_LIMIT}"
         )
-
-        if conn.execute("SELECT changes()").fetchone()[0] != 1:
-            raise RuntimeError("Daily token reservation could not be released.")
-
-        conn.execute(
-            """UPDATE daily_token_reservations
-               SET status='released'
-               WHERE reservation_id=? AND status='reserved'""",
-            (reservation["reservation_id"],)
-        )
-
-        conn.commit()
+        return True
 
     except Exception:
         conn.rollback()
@@ -606,6 +472,74 @@ def logout():
 
 
 # =========================================================
+# WEB SOURCE RETRIEVAL
+# =========================================================
+
+TRUSTED_SOURCE_DOMAINS = (
+    "nasa.gov",
+    "nist.gov",
+    "cern.ch",
+    "iisc.ac.in",
+    "iit.ac.in",
+    "iitg.ac.in",
+    "gov.in",
+    "edu",
+    "britannica.com",
+    "phys.libretexts.org",
+    "openstax.org",
+    "who.int",
+    "un.org",
+)
+
+def is_trusted_source(url):
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+
+        if parsed.scheme not in ("http", "https"):
+            return False
+
+        if not host or parsed.username or parsed.password:
+            return False
+
+        return any(
+            host == domain or host.endswith("." + domain)
+            for domain in TRUSTED_SOURCE_DOMAINS
+        )
+    except Exception:
+        return False
+
+
+def search_reliable_sources(question, max_results=5):
+    sources = []
+
+    try:
+        results = DDGS().text(question, max_results=12)
+
+        for result in results:
+            url = result.get("href", "")
+            title = result.get("title", "").strip()
+            description = result.get("body", "").strip()
+
+            if not title or not description or not is_trusted_source(url):
+                continue
+
+            sources.append({
+                "title": title,
+                "url": url,
+                "description": description[:1500]
+            })
+
+            if len(sources) >= max_results:
+                break
+
+    except Exception as e:
+        print("SOURCE SEARCH ERROR:", str(e))
+
+    return sources
+
+
+# =========================================================
 # GARONA AI CHAT PAGE
 # =========================================================
 
@@ -617,47 +551,17 @@ def chat():
     return render_template("index.html")
 
 
-def generate_with_daily_limit(user_id, question):
-    """Generate Gemini response under the shared daily token allowance."""
+def generate_with_gemini(question):
+    """Generate a Gemini response with the existing output limit."""
 
     try:
-        input_tokens = count_garona_tokens(question)
-    except Exception as e:
-        print("TOKEN COUNT ERROR:", str(e))
-        return None, "count_error"
-
-    reservation_amount = input_tokens + 2048
-    reservation = reserve_daily_tokens(user_id, reservation_amount)
-
-    if reservation is None:
-        return None, "limit"
-
-    try:
-        result = ask_garona(question, max_output_tokens=2048)
+        result = ask_garona(question, max_output_tokens=1024)
     except Exception as e:
         print("GEMINI GENERATION ERROR:", str(e))
-        result = None
-
-    if result is None:
-        try:
-            settle_daily_tokens(reservation, None)
-        except Exception as e:
-            print("TOKEN SETTLEMENT ERROR:", str(e))
-            return None, "accounting_error"
-
         return None, "generation_error"
 
-    try:
-        actual_tokens = result.get("total_tokens")
-
-        if result.get("usage_unknown"):
-            actual_tokens = None
-
-        settle_daily_tokens(reservation, actual_tokens)
-
-    except Exception as e:
-        print("TOKEN SETTLEMENT ERROR:", str(e))
-        return None, "accounting_error"
+    if result is None:
+        return None, "generation_error"
 
     return result, "success"
 
@@ -689,6 +593,12 @@ def ask():
             if not get_owned_conversation(user_id, conversation_id):
                 return jsonify({"error": "Conversation not found."}), 404
 
+        if not consume_daily_request(user_id):
+            return jsonify({
+                "daily_limit_reached": True,
+                "error": "Today's usage limit has been reached. Please try again tomorrow."
+            }), 429
+
         creator_questions = [
             "who created you", "who made you", "who is your creator",
             "who developed you", "who built you", "who developed garona ai",
@@ -705,13 +615,7 @@ def ask():
                 "a B.Sc. Physics student from Garo Hills."
             )
         else:
-            result, status = generate_with_daily_limit(user_id, question)
-
-            if status == "limit":
-                return jsonify({
-                    "daily_limit_reached": True,
-                    "error": "Today's usage limit has been reached. Please try again tomorrow."
-                }), 429
+            result, status = generate_with_gemini(question)
 
             if status != "success":
                 return jsonify({
@@ -754,15 +658,13 @@ def ask_voice():
         if not question:
             return jsonify({"error": "Please ask a question."}), 400
 
-        result, status = generate_with_daily_limit(
-            session["user_id"], question
-        )
-
-        if status == "limit":
+        if not consume_daily_request(session["user_id"]):
             return jsonify({
                 "daily_limit_reached": True,
                 "error": "Today's usage limit has been reached. Please try again tomorrow."
             }), 429
+
+        result, status = generate_with_gemini(question)
 
         if status != "success":
             return jsonify({
@@ -771,7 +673,7 @@ def ask_voice():
 
         answer = result["answer"]
 
-        # Gemini usage is already settled before voice synthesis.
+        # Generate audio for the Gemini response.
         filename = generate_voice(answer)
 
         return jsonify({

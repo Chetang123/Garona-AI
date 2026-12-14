@@ -31,7 +31,7 @@ function scrollToBottom() {
     chatArea.scrollTop = chatArea.scrollHeight;
 }
 
-function addMessage(role, content) {
+function addMessage(role, content, sources = []) {
     showWelcome(false);
 
     const row = document.createElement("div");
@@ -43,7 +43,67 @@ function addMessage(role, content) {
 
     const bubble = document.createElement("div");
     bubble.className = "message-content";
-    bubble.textContent = content;
+    if (role === "assistant" && content) {
+        const renderedHTML = marked.parse(content, {
+            gfm: true,
+            breaks: true
+        });
+
+        bubble.innerHTML = DOMPurify.sanitize(renderedHTML);
+
+        if (typeof renderMathInElement === "function") {
+            renderMathInElement(bubble, {
+                delimiters: [
+                    { left: "$$", right: "$$", display: true },
+                    { left: "\\[", right: "\\]", display: true },
+                    { left: "\\(", right: "\\)", display: false },
+                    { left: "$", right: "$", display: false }
+                ],
+                throwOnError: false
+            });
+        }
+    } else {
+        bubble.textContent = content;
+    }
+
+    if (role === "assistant" && Array.isArray(sources) && sources.length > 0) {
+        const sourceSection = document.createElement("div");
+        sourceSection.className = "answer-sources";
+
+        const heading = document.createElement("strong");
+        heading.textContent = "Sources";
+        sourceSection.appendChild(heading);
+
+        const sourceList = document.createElement("ul");
+
+        sources.forEach(source => {
+            if (!source || typeof source.title !== "string" ||
+                typeof source.url !== "string") return;
+
+            try {
+                const url = new URL(source.url);
+                if (!["http:", "https:"].includes(url.protocol)) return;
+
+                const item = document.createElement("li");
+                const link = document.createElement("a");
+
+                link.href = url.href;
+                link.textContent = source.title;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+
+                item.appendChild(link);
+                sourceList.appendChild(item);
+            } catch {
+                return;
+            }
+        });
+
+        if (sourceList.children.length > 0) {
+            sourceSection.appendChild(sourceList);
+            bubble.appendChild(sourceSection);
+        }
+    }
 
     if (role === "user") {
         row.appendChild(bubble);

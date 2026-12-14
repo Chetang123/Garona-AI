@@ -282,25 +282,7 @@ and aim to produce natural Garo sentences.
 # ASK GARONA AI
 # =========================================================
 
-def count_garona_tokens(question):
-    """Count the system prompt and student question using Gemini Developer API."""
-
-    prompt = f"{SYSTEM_PROMPT}\n\nStudent question:\n{question}"
-
-    response = client.models.count_tokens(
-        model=MODEL,
-        contents=prompt
-    )
-
-    count = getattr(response, "total_tokens", None)
-
-    if not isinstance(count, int) or count <= 0:
-        raise RuntimeError("Gemini did not return a valid input token count.")
-
-    return count
-
-
-def ask_garona(question, max_output_tokens=2048):
+def ask_garona(question, max_output_tokens=1024):
     """Generate one Gemini response and report token usage."""
 
     try:
