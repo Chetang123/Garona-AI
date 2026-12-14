@@ -118,6 +118,9 @@ def init_db():
         )
     """)
 
+    # Initialize shared community learning table at startup.
+    ensure_community_table(conn)
+
     conn.commit()
     conn.close()
 
