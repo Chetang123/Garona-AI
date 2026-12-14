@@ -283,14 +283,13 @@ and aim to produce natural Garo sentences.
 # =========================================================
 
 def count_garona_tokens(question):
-    """Count the question and complete Garona AI system instructions."""
+    """Count the system prompt and student question using Gemini Developer API."""
+
+    prompt = f"{SYSTEM_PROMPT}\n\nStudent question:\n{question}"
 
     response = client.models.count_tokens(
         model=MODEL,
-        contents=question,
-        config={
-            "system_instruction": SYSTEM_PROMPT
-        }
+        contents=prompt
     )
 
     count = getattr(response, "total_tokens", None)
