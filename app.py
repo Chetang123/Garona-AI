@@ -1,10 +1,17 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, send_from_directory
-from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from tutor import ask_garona
 from garo_brain.memory.conversation import get_recent_context
+from garo_brain.knowledge.retrieval import build_language_context
+from garo_brain.learning.community import (
+    ensure_community_table,
+    submit_contribution,
+    get_my_contributions
+)
 import sqlite3
 import os
+import hmac
+import secrets
 import uuid
 import subprocess
 from pathlib import Path
@@ -12,7 +19,6 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
-CORS(app, supports_credentials=True)
 
 # =========================================================
 # APP SETTINGS
@@ -22,10 +28,23 @@ app.secret_key = os.environ.get("SECRET_KEY")
 if not app.secret_key:
     raise RuntimeError("SECRET_KEY is missing. Set it in your .env or deployment environment.")
 
+# Secure browser session cookies.
+IS_PRODUCTION = os.getenv("GARONA_ENV", "").strip().lower() == "production"
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=IS_PRODUCTION
+)
+
 DAILY_REQUEST_LIMIT = 40
 IST = ZoneInfo('Asia/Kolkata')
-DATABASE = Path(__file__).resolve().parent / "database" / "garona_users.db"
-DATABASE.parent.mkdir(parents=True, exist_ok=True)
+# Use Render persistent storage when configured; otherwise use local database.
+DATABASE_DIR = Path(os.getenv(
+    "GARONA_DATABASE_DIR",
+    str(Path(__file__).resolve().parent / "database")
+))
+DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+DATABASE = DATABASE_DIR / "garona_users.db"
 
 # VOCALTWIN CONFIGURATION
 VOCALTWIN_DIR = Path.home() / "my_ai_assistant" / "VocalTwin"
@@ -87,6 +106,15 @@ def init_db():
             request_count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (user_id, usage_date),
             FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS reviewer_login_attempts (
+            client_ip TEXT PRIMARY KEY,
+            failed_attempts INTEGER NOT NULL DEFAULT 0,
+            window_started REAL NOT NULL,
+            blocked_until REAL NOT NULL DEFAULT 0
         )
     """)
 
@@ -482,14 +510,15 @@ def chat():
     return render_template("index.html")
 
 
-def generate_with_gemini(question, context=None):
-    """Generate a Gemini response with conversation memory."""
+def generate_with_gemini(question, context=None, knowledge_context=None):
+    """Generate a Gemini response with memory and verified knowledge."""
 
     try:
         result = ask_garona(
             question,
             max_output_tokens=1024,
-            context=context
+            context=context,
+            knowledge_context=knowledge_context
         )
     except Exception as e:
         print("GEMINI GENERATION ERROR:", str(e))
@@ -564,9 +593,19 @@ def ask():
                 finally:
                     conn.close()
 
+            knowledge_conn = get_db()
+            try:
+                knowledge_context = build_language_context(
+                    question,
+                    conn=knowledge_conn
+                )
+            finally:
+                knowledge_conn.close()
+
             result, status = generate_with_gemini(
                 question,
-                context=context
+                context=context,
+                knowledge_context=knowledge_context
             )
 
             if status != "success":
@@ -616,7 +655,19 @@ def ask_voice():
                 "error": "Today's usage limit has been reached. Please try again tomorrow."
             }), 429
 
-        result, status = generate_with_gemini(question)
+        knowledge_conn = get_db()
+        try:
+            knowledge_context = build_language_context(
+                question,
+                conn=knowledge_conn
+            )
+        finally:
+            knowledge_conn.close()
+
+        result, status = generate_with_gemini(
+            question,
+            knowledge_context=knowledge_context
+        )
 
         if status != "success":
             return jsonify({
@@ -691,6 +742,439 @@ def get_conversation(conversation_id):
         })
     finally:
         conn.close()
+
+
+
+
+@app.route("/contribute")
+def contribute_page():
+    if "user_id" not in session:
+        return redirect("/")
+    return render_template("contribute.html")
+
+
+# =========================================================
+# COMMUNITY LEARNING
+# =========================================================
+
+@app.route("/api/learning/contribute", methods=["POST"])
+def contribute_learning():
+    if "user_id" not in session:
+        return jsonify({
+            "success": False,
+            "error": "Please log in first."
+        }), 401
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "error": "Please send valid contribution data."
+        }), 400
+
+    conn = get_db()
+
+    try:
+        ensure_community_table(conn)
+
+        result = submit_contribution(
+            conn=conn,
+            user_id=session["user_id"],
+            kind=data.get("kind", ""),
+            english=data.get("english", ""),
+            garo=data.get("garo", ""),
+            meaning=data.get("meaning", ""),
+            example=data.get("example", ""),
+            dialect=data.get(
+                "dialect",
+                "Standard A·chik (unconfirmed)"
+            )
+        )
+
+        if result.get("duplicate"):
+            return jsonify(result), 409
+
+        return jsonify(result), 201
+
+    except ValueError as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 400
+
+    except Exception as e:
+        conn.rollback()
+        print("COMMUNITY CONTRIBUTION ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": "Could not submit your contribution."
+        }), 500
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/learning/my-contributions", methods=["GET"])
+def my_learning_contributions():
+    if "user_id" not in session:
+        return jsonify({
+            "success": False,
+            "error": "Please log in first."
+        }), 401
+
+    conn = get_db()
+
+    try:
+        ensure_community_table(conn)
+
+        contributions = get_my_contributions(
+            conn,
+            session["user_id"]
+        )
+
+        return jsonify({
+            "success": True,
+            "contributions": contributions
+        }), 200
+
+    except Exception as e:
+        print("COMMUNITY HISTORY ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": "Could not load your contributions."
+        }), 500
+
+    finally:
+        conn.close()
+
+
+
+
+# =========================================================
+# SECURE REVIEWER SYSTEM
+# =========================================================
+
+def reviewer_origin_is_valid():
+    origin = request.headers.get("Origin", "").rstrip("/")
+    expected = request.host_url.rstrip("/")
+
+    return bool(origin) and hmac.compare_digest(origin, expected)
+
+
+def reviewer_session_is_valid():
+    return session.get("reviewer_authenticated") is True
+
+
+def reviewer_csrf_is_valid():
+    token = request.headers.get("X-Garona-CSRF", "")
+    expected = session.get("reviewer_csrf_token", "")
+
+    return (
+        bool(token)
+        and bool(expected)
+        and hmac.compare_digest(token, expected)
+    )
+
+
+def reviewer_client_ip():
+    if IS_PRODUCTION:
+        return request.headers.get("CF-Connecting-IP", "").strip()[:64] or "unknown"
+    return (request.remote_addr or "unknown")[:64]
+
+
+def reviewer_login_is_blocked(conn, client_ip, now):
+    row = conn.execute(
+        "SELECT blocked_until FROM reviewer_login_attempts WHERE client_ip = ?",
+        (client_ip,)
+    ).fetchone()
+    return bool(row and row["blocked_until"] > now)
+
+
+def record_reviewer_login_failure(conn, client_ip, now):
+    row = conn.execute(
+        "SELECT failed_attempts, window_started FROM reviewer_login_attempts WHERE client_ip = ?",
+        (client_ip,)
+    ).fetchone()
+
+    if row is None or now - row["window_started"] >= 900:
+        conn.execute("""
+            INSERT OR REPLACE INTO reviewer_login_attempts
+            (client_ip, failed_attempts, window_started, blocked_until)
+            VALUES (?, 1, ?, 0)
+        """, (client_ip, now))
+        return
+
+    attempts = row["failed_attempts"] + 1
+    blocked_until = now + 900 if attempts >= 5 else 0
+
+    conn.execute("""
+        UPDATE reviewer_login_attempts
+        SET failed_attempts = ?, blocked_until = ?
+        WHERE client_ip = ?
+    """, (attempts, blocked_until, client_ip))
+
+
+def clear_reviewer_login_failures(conn, client_ip):
+    conn.execute(
+        "DELETE FROM reviewer_login_attempts WHERE client_ip = ?",
+        (client_ip,)
+    )
+
+
+@app.route("/api/reviewer/login", methods=["POST"])
+def reviewer_login():
+    if not reviewer_origin_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Invalid request origin."
+        }), 403
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "error": "Invalid login request."
+        }), 400
+
+    configured_secret = os.getenv("GARONA_ADMIN_SECRET")
+    submitted_secret = data.get("secret", "")
+    client_ip = reviewer_client_ip()
+    now = datetime.now().timestamp()
+
+    conn = get_db()
+    try:
+        if reviewer_login_is_blocked(conn, client_ip, now):
+            return jsonify({
+                "success": False,
+                "error": "Too many failed attempts. Try again in 15 minutes."
+            }), 429
+
+        valid = (
+            configured_secret
+            and len(configured_secret) >= 32
+            and isinstance(submitted_secret, str)
+            and hmac.compare_digest(submitted_secret, configured_secret)
+        )
+
+        if not valid:
+            record_reviewer_login_failure(conn, client_ip, now)
+            conn.commit()
+            return jsonify({
+                "success": False,
+                "error": "Invalid reviewer credentials."
+            }), 401
+
+        clear_reviewer_login_failures(conn, client_ip)
+        conn.commit()
+    finally:
+        conn.close()
+
+    session.clear()
+    session["reviewer_authenticated"] = True
+    session["reviewer_csrf_token"] = secrets.token_urlsafe(32)
+
+    return jsonify({
+        "success": True,
+        "message": "Reviewer login successful.",
+        "csrf_token": session["reviewer_csrf_token"]
+    }), 200
+
+
+@app.route("/api/reviewer/logout", methods=["POST"])
+def reviewer_logout():
+    if not reviewer_origin_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Invalid request origin."
+        }), 403
+
+    if not reviewer_session_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Reviewer login required."
+        }), 401
+
+    if not reviewer_csrf_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Invalid security token."
+        }), 403
+
+    session.clear()
+
+    return jsonify({
+        "success": True,
+        "message": "Reviewer logged out."
+    }), 200
+
+
+@app.route("/api/reviewer/pending", methods=["GET"])
+def reviewer_pending():
+    if not reviewer_session_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Reviewer login required."
+        }), 401
+
+    conn = get_db()
+
+    try:
+        ensure_community_table(conn)
+
+        rows = conn.execute("""
+            SELECT
+                c.id,
+                c.user_id,
+                u.username AS contributor_username,
+                c.kind,
+                c.english,
+                c.garo,
+                c.meaning,
+                c.example,
+                c.dialect,
+                c.conflict_flag,
+                c.created_at
+            FROM community_contributions AS c
+            LEFT JOIN users AS u ON u.id = c.user_id
+            WHERE c.status = 'pending'
+            ORDER BY c.id ASC
+        """).fetchall()
+
+        return jsonify({
+            "success": True,
+            "contributions": [dict(row) for row in rows]
+        }), 200
+
+    except Exception as e:
+        print("REVIEWER QUEUE ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": "Could not load pending contributions."
+        }), 500
+
+    finally:
+        conn.close()
+
+
+@app.route(
+    "/api/reviewer/review/<int:contribution_id>",
+    methods=["POST"]
+)
+def reviewer_review_contribution(contribution_id):
+    if not reviewer_origin_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Invalid request origin."
+        }), 403
+
+    if not reviewer_session_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Reviewer login required."
+        }), 401
+
+    if not reviewer_csrf_is_valid():
+        return jsonify({
+            "success": False,
+            "error": "Invalid security token."
+        }), 403
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "error": "Invalid review request."
+        }), 400
+
+    new_status = data.get("status")
+
+    if new_status not in ("verified", "rejected"):
+        return jsonify({
+            "success": False,
+            "error": "Status must be verified or rejected."
+        }), 400
+
+    notes = data.get("review_notes", "")
+
+    if not isinstance(notes, str):
+        return jsonify({
+            "success": False,
+            "error": "Review notes must be text."
+        }), 400
+
+    notes = " ".join(notes.split())
+
+    if len(notes) > 2000:
+        return jsonify({
+            "success": False,
+            "error": "Review notes are too long."
+        }), 400
+
+    conn = get_db()
+
+    try:
+        ensure_community_table(conn)
+
+        cursor = conn.execute("""
+            UPDATE community_contributions
+            SET
+                status = ?,
+                reviewed_by = ?,
+                review_notes = ?,
+                reviewed_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND status = 'pending'
+        """, (
+            new_status,
+            "Garona AI Reviewer",
+            notes,
+            contribution_id
+        ))
+
+        if cursor.rowcount != 1:
+            conn.rollback()
+
+            return jsonify({
+                "success": False,
+                "error": "Contribution not found or already reviewed."
+            }), 409
+
+        conn.commit()
+
+        return jsonify({
+            "success": True,
+            "message": (
+                "Contribution approved."
+                if new_status == "verified"
+                else "Contribution rejected."
+            ),
+            "contribution_id": contribution_id,
+            "status": new_status
+        }), 200
+
+    except Exception as e:
+        conn.rollback()
+        print("REVIEWER DECISION ERROR:", str(e))
+
+        return jsonify({
+            "success": False,
+            "error": "Could not save the review decision."
+        }), 500
+
+    finally:
+        conn.close()
+
+
+
+@app.route("/reviewer")
+def reviewer_page():
+    return render_template("reviewer.html")
 
 
 @app.route("/upgrade")

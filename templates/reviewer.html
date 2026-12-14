@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garona AI — Language Reviewer</title>
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #10131b;
+    --panel: #1a2030;
+    --border: #30394d;
+    --text: #f1f4fa;
+    --muted: #a5afc2;
+    --accent: #8b9cff;
+    --green: #35c98a;
+    --red: #f07178;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 24px 16px 50px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+main { max-width: 850px; margin: auto; }
+header { margin-bottom: 28px; }
+h1 { font-size: 25px; margin: 0 0 7px; }
+.subtitle, .muted { color: var(--muted); }
+.panel, .contribution {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 9px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #111725;
+    color: var(--text);
+    font: inherit;
+}
+textarea { min-height: 85px; resize: vertical; }
+button {
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 16px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+button:disabled { opacity: .5; cursor: wait; }
+.primary { background: var(--accent); color: #10131b; }
+.approve { background: var(--green); color: #071a12; }
+.reject { background: var(--red); color: #21090b; }
+.secondary { background: #30394d; color: var(--text); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.entry { margin: 13px 0; }
+.entry strong { display: block; color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+.entry p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.warning {
+    padding: 10px;
+    border-radius: 8px;
+    background: #49351b;
+    color: #ffd99a;
+    margin: 12px 0;
+}
+.status { margin: 12px 0; color: var(--muted); }
+.error { color: #ff9298; }
+.hidden { display: none !important; }
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+h2 { font-size: 19px; }
+@media (max-width: 480px) {
+    body { padding: 18px 12px 35px; }
+    .panel, .contribution { padding: 15px; }
+    .actions button { flex: 1; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+    <h1>Garona AI Language Reviewer</h1>
+    <div class="subtitle">Review community vocabulary and grammar contributions.</div>
+</header>
+
+<section id="loginPanel" class="panel">
+    <h2>Reviewer login</h2>
+    <p class="muted">Enter your private reviewer secret to access pending contributions.</p>
+    <form id="loginForm">
+        <label for="secret">Reviewer secret</label>
+        <input id="secret" type="password" autocomplete="current-password"
+               required placeholder="Enter reviewer secret">
+        <button class="primary" id="loginButton" type="submit">Sign in</button>
+    </form>
+    <p id="loginStatus" class="status" role="status"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+    <div class="topbar">
+        <div>
+            <h2>Pending contributions</h2>
+            <p id="count" class="muted">Loading...</p>
+        </div>
+        <div class="actions">
+            <button id="refreshButton" class="secondary" type="button">Refresh</button>
+            <button id="logoutButton" class="secondary" type="button">Log out</button>
+        </div>
+    </div>
+    <p id="dashboardStatus" class="status" role="status"></p>
+    <div id="contributions"></div>
+</section>
+</main>
+
+<script>
+"use strict";
+
+let csrfToken = null;
+
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const loginForm = document.getElementById("loginForm");
+const loginStatus = document.getElementById("loginStatus");
+const dashboardStatus = document.getElementById("dashboardStatus");
+const contributionsBox = document.getElementById("contributions");
+const countLabel = document.getElementById("count");
+
+function showLogin(message = "") {
+    csrfToken = null;
+    dashboard.classList.add("hidden");
+    loginPanel.classList.remove("hidden");
+    loginStatus.textContent = message;
+}
+
+function showDashboard() {
+    loginPanel.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+}
+
+async function loadPending() {
+    dashboardStatus.textContent = "Loading contributions...";
+    contributionsBox.replaceChildren();
+
+    try {
+        const response = await fetch("/api/reviewer/pending", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (response.status === 401) {
+            showLogin("Please sign in again.");
+            return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Could not load contributions.");
+        }
+
+        const entries = data.contributions || [];
+        countLabel.textContent = entries.length + " pending contribution(s)";
+        dashboardStatus.textContent = "";
+
+        if (entries.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "panel";
+            empty.textContent = "There are currently no pending contributions.";
+            contributionsBox.appendChild(empty);
+            return;
+        }
+
+        entries.forEach(renderContribution);
+    } catch (error) {
+        dashboardStatus.textContent = error.message;
+        dashboardStatus.className = "status error";
+    }
+}
+
+function addEntry(parent, label, value) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "entry";
+
+    const heading = document.createElement("strong");
+    heading.textContent = label;
+
+    const content = document.createElement("p");
+    content.textContent = value || "Not provided";
+
+    wrapper.append(heading, content);
+    parent.appendChild(wrapper);
+}
+
+function renderContribution(item) {
+    const card = document.createElement("article");
+    card.className = "contribution";
+
+    const title = document.createElement("h2");
+    title.textContent = "#" + item.id + " — " + (item.kind || "Contribution");
+    card.appendChild(title);
+
+    addEntry(card, "Contributor", item.contributor_username || "Unknown");
+    addEntry(card, "English", item.english);
+    addEntry(card, "Garo", item.garo);
+    addEntry(card, "Meaning", item.meaning);
+    addEntry(card, "Example", item.example);
+    addEntry(card, "Dialect", item.dialect);
+    addEntry(card, "Submitted", item.created_at);
+
+    if (item.conflict_flag) {
+        const warning = document.createElement("div");
+        warning.className = "warning";
+        warning.textContent =
+            "Possible conflict with existing verified vocabulary. Check carefully before approving.";
+        card.appendChild(warning);
+    }
+
+    const notesLabel = document.createElement("label");
+    notesLabel.textContent = "Review notes";
+    notesLabel.htmlFor = "notes-" + item.id;
+
+    const notes = document.createElement("textarea");
+    notes.id = "notes-" + item.id;
+    notes.placeholder = "Explain your review decision (optional)";
+    notes.maxLength = 2000;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const approve = document.createElement("button");
+    approve.className = "approve";
+    approve.type = "button";
+    approve.textContent = "Approve";
+
+    const reject = document.createElement("button");
+    reject.className = "reject";
+    reject.type = "button";
+    reject.textContent = "Reject";
+
+    approve.addEventListener("click", () =>
+        reviewContribution(item.id, "verified", notes.value, actions)
+    );
+
+    reject.addEventListener("click", () =>
+        reviewContribution(item.id, "rejected", notes.value, actions)
+    );
+
+    actions.append(approve, reject);
+    card.append(notesLabel, notes, actions);
+    contributionsBox.appendChild(card);
+}
+
+async function reviewContribution(id, status, notes, actions) {
+    if (!csrfToken) {
+        showLogin("Your reviewer session expired. Please sign in again.");
+        return;
+    }
+
+    if (status === "verified" &&
+        !window.confirm("Approve this contribution as verified Garo knowledge?")) {
+        return;
+    }
+
+    if (status === "rejected" &&
+        !window.confirm("Reject this contribution?")) {
+        return;
+    }
+
+    const buttons = actions.querySelectorAll("button");
+    buttons.forEach(button => button.disabled = true);
+
+    try {
+        const response = await fetch("/api/reviewer/review/" + id, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Garona-CSRF": csrfToken
+            },
+            body: JSON.stringify({
+                status: status,
+                review_notes: notes
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            showLogin(data.error || "Reviewer session expired. Please sign in again.");
+            return;
+        }
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Review action failed.");
+        }
+
+        dashboardStatus.className = "status";
+        dashboardStatus.textContent = data.message || "Review saved.";
+        await loadPending();
+    } catch (error) {
+        dashboardStatus.className = "status error";
+        dashboardStatus.textContent = error.message;
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    loginStatus.className = "status";
+    loginStatus.textContent = "Signing in...";
+
+    const secretInput = document.getElementById("secret");
+    const loginButton = document.getElementById("loginButton");
+    loginButton.disabled = true;
+
+    try {
+        const response = await fetch("/api/reviewer/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret: secretInput.value })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.csrf_token) {
+            throw new Error(data.error || "Reviewer login failed.");
+        }
+
+        csrfToken = data.csrf_token;
+        secretInput.value = "";
+        showDashboard();
+        await loadPending();
+    } catch (error) {
+        loginStatus.className = "status error";
+        loginStatus.textContent = error.message;
+    } finally {
+        loginButton.disabled = false;
+    }
+});
+
+document.getElementById("refreshButton").addEventListener("click", loadPending);
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    if (!csrfToken) {
+        showLogin();
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/reviewer/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "X-Garona-CSRF": csrfToken }
+        });
+
+        if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || "Could not log out.");
+        }
+
+        showLogin("You have logged out.");
+    } catch (error) {
+        dashboardStatus.className = "status error";
+        dashboardStatus.textContent = error.message;
+    }
+});
+</script>
+</body>
+</html>

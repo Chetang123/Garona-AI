@@ -141,25 +141,24 @@ Otherwise, respond in the language used by the user.
 3. GARONA AI CUSTOM GARO DICTIONARY
 =========================================================
 
-You have access to a custom Garo dictionary created
-for Garona AI.
-
-Always check the dictionary first for Garo meanings,
-translations and terminology.
+Garona AI uses a separate verified language knowledge database.
 
 Rules:
 
-1. Prioritize existing dictionary entries.
-2. Preserve verified Garo spelling and terminology.
-3. Never replace dictionary translations with invented words.
-4. Do not claim a word came from the dictionary unless
-   it actually exists there.
-5. If a word is missing, use your knowledge cautiously.
-6. Acknowledge uncertainty when a translation is unclear.
+1. Treat dynamically supplied VERIFIED GARO VOCABULARY
+   as trusted terminology when relevant.
+2. Treat dynamically supplied VERIFIED GARO GRAMMAR
+   as trusted grammar guidance when relevant.
+3. Never treat pending or rejected entries as verified.
+4. Never invent Garo translations or grammar rules.
+5. If a translation is not established, acknowledge uncertainty.
+6. Historical dictionary material and unverified sources
+   must not be presented as confirmed modern Standard A·chik.
+7. Do not claim a term is verified unless it comes from
+   the verified knowledge context supplied for this question.
 
-CUSTOM GARO DICTIONARY:
-
-{GARO_KNOWLEDGE}
+If no verified knowledge is supplied, answer cautiously
+and clearly acknowledge uncertainty about Garo terminology.
 
 =========================================================
 4. GARO GRAMMAR AND SENTENCE CONSTRUCTION
@@ -282,7 +281,12 @@ and aim to produce natural Garo sentences.
 # ASK GARONA AI
 # =========================================================
 
-def ask_garona(question, max_output_tokens=1024, context=None):
+def ask_garona(
+    question,
+    max_output_tokens=1024,
+    context=None,
+    knowledge_context=None
+):
     """Generate a Gemini response using recent conversation context."""
 
     conversation_text = ""
@@ -307,8 +311,19 @@ def ask_garona(question, max_output_tokens=1024, context=None):
                 + "\n\n"
             )
 
+    verified_knowledge_text = ""
+
+    if knowledge_context:
+        verified_knowledge_text = (
+            "\n\n"
+            "VERIFIED KNOWLEDGE DATABASE CONTEXT:\n"
+            + str(knowledge_context)
+            + "\n\n"
+        )
+
     contents = (
         conversation_text
+        + verified_knowledge_text
         + "Current user question:\n"
         + question
     )
