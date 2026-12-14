@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "description": "Garona AI Garo language knowledge database",
+  "entries": [
+    {
+      "english": "gravity",
+      "original_content": {
+        "term": "Salgrikgipa",
+        "definition": "Gravity ara ong.telaigipa,nikgijagipa bil jean gesa object, ge.gipin objectko mass baksa sala",
+        "example": "Nikgijagipa bilni salani a.sel Apple rongsa bol oni ga.aka"
+      },
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "force",
+      "original_content": {
+        "term": "Sikdoa aro sikona",
+        "definition": "Force ine aganon bostuni jitaniko sikdoa aro sikonachi dingtangata",
+        "example": "Do.gako ona gita do.gako salata"
+      },
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "acceleration",
+      "original_content": {
+        "term": "Ta.rakatgipa,re.atgipa",
+        "definition": "Acceleration ara ta.raka ba ka.sina jean bostuni velocity, somoi baksa change onggipako minga ba minggipin dake aganode acceleration ara, maidake rang.san maiaba bostuko tarakatani, ka.sinatani, ba re.gni ramako dingtangatani ong.a",
+        "example": "Gari 10m/s o reenga.minute bonga(5)ni ja.man, uni taraka ba ka.sinanira 20m/s. Ua garini velocity barijok, uni gimin ua gari accelerate ka.enga"
+      },
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "example",
+      "original_content": [
+        "mesokna gita"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "newton's law",
+      "original_content": {
+        "newton's law of motion": "Newton's law ara maidake bosturang (objects) jita aro maidake sikona aro sikdoa (forces) ua bosturangni jitaniko ongata ukon newton's law minga",
+        "skanggipa ge.etani(first law)": "gippin forceko bosturango on.a on.jana kingking bosturang jitjawa aro jitenggipa bosturang apsan taraka ba kasinaon(speed) jite dongaigen",
+        "gnigippa ge.etani(second law)": "F=ma. iano F ara force ong.a, M ara mass ong.a, aro A ara acceleration ong.a. mesokna gita:na.a box chenggipa aro jregipako apsan force chin jitatode chenggipa box tarakaniko(accelerates) bangbate ong.atgen maina uano jreani komia",
+        "gittamgipa ge.etani(third law)": "gimik dakgipa kamnan apsan dakgipa kam sokbapila. mesokana gita: rocket ara a.aona ding.gipa balwarangko watata aro ua dinggipa balwarang rocketko kosakchina sikdoatsika.a"
+      },
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "you",
+      "original_content": [
+        "na.a"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "what are you doing",
+      "original_content": [
+        "na.ra mai dakenga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "what is your name",
+      "original_content": [
+        "nangni bimuingko mai minga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "my name is garo tutor",
+      "original_content": [
+        "angni bimung ko garo tutor minga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "mass",
+      "original_content": [
+        "bostuo badita matter rangko chimongna mangipakon mass minga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "matter",
+      "original_content": [
+        "je bostuba jreani donggipa aro je biapoba donna man.gipakon matter minga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "velocity",
+      "original_content": [
+        "ta.rakaniko mesokgipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "momentum",
+      "original_content": [
+        "jite donggipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "speed",
+      "original_content": [
+        "ta.rakani"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "energy",
+      "original_content": [
+        "nikgijagipa bil ba kam ka.na jakalgipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "work",
+      "original_content": [
+        "kam ka.ani"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "power",
+      "original_content": [
+        "maikai ta.rake kam ka.a"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "who created you?",
+      "original_content": [
+        "nangko sawa taria?"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "Chetangku Rangsa Marak created me",
+      "original_content": [
+        "angko Chetangku Rangsa Marak taria"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "penish",
+      "original_content": [
+        "dudu, isipil, rigong"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "i am going to school",
+      "original_content": [
+        "anga schoolchi re.angenga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "who are you?",
+      "original_content": [
+        "na.ra sawa?"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "where are you going",
+      "original_content": [
+        "na.a bachi re.angenga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "hello!/ how are you?",
+      "original_content": [
+        "na.a namengama"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "i am fine",
+      "original_content": [
+        "anga namenga"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "who is your father",
+      "original_content": [
+        "nang.ni pagipa sawa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "what is the name of your father?",
+      "original_content": [
+        "nang.pa ko mai minga?"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "Father",
+      "original_content": [
+        "pagipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "ma.gipa",
+      "original_content": [
+        "ma.gipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "sister",
+      "original_content": [
+        "nogipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "brother",
+      "original_content": [
+        "jongipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "elder",
+      "original_content": [
+        "dalbatgipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "younger",
+      "original_content": [
+        "chonbatgipa"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    },
+    {
+      "english": "small",
+      "original_content": [
+        "chonna"
+      ],
+      "dialect": "Standard A·chik (unconfirmed)",
+      "status": "pending",
+      "source": "garo_dictionary.py",
+      "reviewer": null
+    }
+  ]
+}

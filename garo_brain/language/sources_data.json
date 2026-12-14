@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "description": "Sources used to build Garona AI language knowledge",
+  "sources": [
+    {
+      "id": "SRC0001",
+      "name": "Garona AI Original Custom Dictionary",
+      "type": "custom_dictionary",
+      "description": "Original vocabulary migrated from garo_dictionary.py. Entries remain pending until reviewed.",
+      "reference": "garo_dictionary.py",
+      "added_at": "2026-12-14T19:44:36.333313+00:00"
+    }
+  ]
+}

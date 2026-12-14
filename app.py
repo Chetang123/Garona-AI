@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, jsonify, session, redirect, s
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from tutor import ask_garona
+from garo_brain.memory.conversation import get_recent_context
 import sqlite3
 import os
 import uuid
@@ -481,11 +482,15 @@ def chat():
     return render_template("index.html")
 
 
-def generate_with_gemini(question):
-    """Generate a Gemini response with the existing output limit."""
+def generate_with_gemini(question, context=None):
+    """Generate a Gemini response with conversation memory."""
 
     try:
-        result = ask_garona(question, max_output_tokens=1024)
+        result = ask_garona(
+            question,
+            max_output_tokens=1024,
+            context=context
+        )
     except Exception as e:
         print("GEMINI GENERATION ERROR:", str(e))
         return None, "generation_error"
@@ -545,7 +550,24 @@ def ask():
                 "a B.Sc. Physics student from Garo Hills."
             )
         else:
-            result, status = generate_with_gemini(question)
+            context = []
+
+            if conversation_id is not None:
+                conn = get_db()
+                try:
+                    context = get_recent_context(
+                        conn,
+                        user_id,
+                        conversation_id,
+                        limit=8
+                    )
+                finally:
+                    conn.close()
+
+            result, status = generate_with_gemini(
+                question,
+                context=context
+            )
 
             if status != "success":
                 return jsonify({

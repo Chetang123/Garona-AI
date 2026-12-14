@@ -282,13 +282,41 @@ and aim to produce natural Garo sentences.
 # ASK GARONA AI
 # =========================================================
 
-def ask_garona(question, max_output_tokens=1024):
-    """Generate one Gemini response and report token usage."""
+def ask_garona(question, max_output_tokens=1024, context=None):
+    """Generate a Gemini response using recent conversation context."""
+
+    conversation_text = ""
+
+    if context:
+        history_lines = []
+
+        for message in context:
+            role = message.get("role", "")
+            content = str(message.get("content", "")).strip()
+
+            if not content:
+                continue
+
+            speaker = "User" if role == "user" else "Garona"
+            history_lines.append(f"{speaker}: {content}")
+
+        if history_lines:
+            conversation_text = (
+                "Previous conversation (for context):\n"
+                + "\n".join(history_lines)
+                + "\n\n"
+            )
+
+    contents = (
+        conversation_text
+        + "Current user question:\n"
+        + question
+    )
 
     try:
         response = client.models.generate_content(
             model=MODEL,
-            contents=question,
+            contents=contents,
             config={
                 "system_instruction": SYSTEM_PROMPT,
                 "temperature": 0.7,
