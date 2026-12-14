@@ -7,8 +7,6 @@ import os
 import uuid
 import subprocess
 from pathlib import Path
-from urllib.parse import urlparse
-from ddgs import DDGS
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -469,74 +467,6 @@ def logout():
     session.clear()
 
     return redirect("/")
-
-
-# =========================================================
-# WEB SOURCE RETRIEVAL
-# =========================================================
-
-TRUSTED_SOURCE_DOMAINS = (
-    "nasa.gov",
-    "nist.gov",
-    "cern.ch",
-    "iisc.ac.in",
-    "iit.ac.in",
-    "iitg.ac.in",
-    "gov.in",
-    "edu",
-    "britannica.com",
-    "phys.libretexts.org",
-    "openstax.org",
-    "who.int",
-    "un.org",
-)
-
-def is_trusted_source(url):
-    try:
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-
-        if parsed.scheme not in ("http", "https"):
-            return False
-
-        if not host or parsed.username or parsed.password:
-            return False
-
-        return any(
-            host == domain or host.endswith("." + domain)
-            for domain in TRUSTED_SOURCE_DOMAINS
-        )
-    except Exception:
-        return False
-
-
-def search_reliable_sources(question, max_results=5):
-    sources = []
-
-    try:
-        results = DDGS().text(question, max_results=12)
-
-        for result in results:
-            url = result.get("href", "")
-            title = result.get("title", "").strip()
-            description = result.get("body", "").strip()
-
-            if not title or not description or not is_trusted_source(url):
-                continue
-
-            sources.append({
-                "title": title,
-                "url": url,
-                "description": description[:1500]
-            })
-
-            if len(sources) >= max_results:
-                break
-
-    except Exception as e:
-        print("SOURCE SEARCH ERROR:", str(e))
-
-    return sources
 
 
 # =========================================================
