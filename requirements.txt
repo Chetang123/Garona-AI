@@ -39,3 +39,5 @@ websockets==16.1.1
 Werkzeug==3.1.8
 wheel==0.47.0
 flask-cors
+pypdf==7.4.1
+python-docx==1.2.0

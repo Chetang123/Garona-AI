@@ -10,6 +10,9 @@ from garo_brain.learning.community import (
 )
 import sqlite3
 import os
+import io
+from pypdf import PdfReader
+from docx import Document
 import hmac
 import secrets
 import uuid
@@ -55,6 +58,73 @@ VOICE_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # =========================================================
+
+
+# DOCUMENT TEXT EXTRACTION
+
+MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+MAX_DOCUMENT_CHARS = 50000
+
+def extract_document_text(filename, file_data):
+    extension = Path(filename).suffix.lower()
+
+    try:
+        if extension == ".pdf":
+            reader = PdfReader(io.BytesIO(file_data))
+
+            if reader.is_encrypted:
+                raise ValueError("This PDF is password-protected.")
+
+            extracted = "\n".join(
+                page.extract_text() or ""
+                for page in reader.pages
+            )
+
+        elif extension == ".docx":
+            document = Document(io.BytesIO(file_data))
+            parts = [
+                paragraph.text
+                for paragraph in document.paragraphs
+                if paragraph.text.strip()
+            ]
+
+            for table in document.tables:
+                for row in table.rows:
+                    parts.append(" | ".join(
+                        cell.text.strip() for cell in row.cells
+                    ))
+
+            extracted = "\n".join(parts)
+
+        elif extension == ".txt":
+            extracted = file_data.decode("utf-8-sig")
+
+        else:
+            raise ValueError("Please upload a PDF, DOCX or TXT file.")
+
+    except ValueError:
+        raise
+    except Exception as error:
+        print("DOCUMENT EXTRACTION ERROR:", str(error))
+        raise ValueError(
+            "Could not read this document. Please check that it is valid."
+        )
+
+    extracted = extracted.strip()
+
+    if not extracted:
+        raise ValueError(
+            "No readable text was found. Scanned PDFs are not supported yet."
+        )
+
+    if len(extracted) > MAX_DOCUMENT_CHARS:
+        extracted = (
+            extracted[:MAX_DOCUMENT_CHARS]
+            + "\n[Document text truncated at 50,000 characters.]"
+        )
+
+    return extracted
+
 # DATABASE
 # =========================================================
 
@@ -513,15 +583,25 @@ def chat():
     return render_template("index.html")
 
 
-def generate_with_gemini(question, context=None, knowledge_context=None):
-    """Generate a Gemini response with memory and verified knowledge."""
+def generate_with_gemini(
+    question,
+    context=None,
+    knowledge_context=None,
+    image_data=None,
+    image_mime_type=None,
+    document_text=None
+):
+    """Generate a Gemini response with memory, knowledge and attachments."""
 
     try:
         result = ask_garona(
             question,
             max_output_tokens=1024,
             context=context,
-            knowledge_context=knowledge_context
+            knowledge_context=knowledge_context,
+            image_data=image_data,
+            image_mime_type=image_mime_type,
+            document_text=document_text
         )
     except Exception as e:
         print("GEMINI GENERATION ERROR:", str(e))
@@ -542,14 +622,88 @@ def ask():
         }), 401
 
     try:
-        data = request.get_json(silent=True) or {}
-        question = data.get("question", "").strip()
+        image_data = None
+        image_mime_type = None
+        document_text = None
+
+        if request.content_type and request.content_type.startswith("multipart/form-data"):
+            question = request.form.get("question", "").strip()
+            conversation_id = request.form.get("conversation_id")
+            image_file = request.files.get("image")
+            document_file = request.files.get("file")
+
+            if (
+                image_file and image_file.filename
+                and document_file and document_file.filename
+            ):
+                return jsonify({
+                    "error": "Please attach either an image or a document, not both."
+                }), 400
+
+            if document_file and document_file.filename:
+                filename = document_file.filename
+                extension = Path(filename).suffix.lower()
+
+                if extension not in {".pdf", ".docx", ".txt"}:
+                    return jsonify({
+                        "error": "Please upload a PDF, DOCX or TXT file."
+                    }), 400
+
+                file_data = document_file.read(MAX_DOCUMENT_BYTES + 1)
+
+                if not file_data:
+                    return jsonify({
+                        "error": "The uploaded document is empty."
+                    }), 400
+
+                if len(file_data) > MAX_DOCUMENT_BYTES:
+                    return jsonify({
+                        "error": "Document is too large. Maximum size is 10 MB."
+                    }), 413
+
+                try:
+                    document_text = extract_document_text(filename, file_data)
+                except ValueError as error:
+                    return jsonify({"error": str(error)}), 400
+
+            if image_file and image_file.filename:
+                allowed_mime_types = {
+                    "image/png",
+                    "image/jpeg",
+                    "image/webp"
+                }
+
+                image_mime_type = image_file.mimetype
+
+                if image_mime_type not in allowed_mime_types:
+                    return jsonify({
+                        "error": "Please upload a PNG, JPG, JPEG or WEBP image."
+                    }), 400
+
+                image_data = image_file.read(10 * 1024 * 1024 + 1)
+
+                if not image_data:
+                    return jsonify({"error": "The uploaded image is empty."}), 400
+
+                if len(image_data) > 10 * 1024 * 1024:
+                    return jsonify({
+                        "error": "Image is too large. Maximum size is 10 MB."
+                    }), 413
+
+            if not question and image_data is not None:
+                question = "Please analyse this image and explain what it contains."
+            elif not question and document_text is not None:
+                question = "Please read the attached document and summarize its contents."
+
+        else:
+            data = request.get_json(silent=True) or {}
+            question = data.get("question", "").strip()
+            conversation_id = data.get("conversation_id")
 
         if not question:
             return jsonify({"answer": "Please ask a question."}), 400
 
         user_id = session["user_id"]
-        conversation_id = data.get("conversation_id")
 
         if conversation_id is not None:
             try:
@@ -576,7 +730,7 @@ def ask():
             question.lower().strip().replace("?", "").replace(".", "")
         )
 
-        if normalized_question in creator_questions:
+        if normalized_question in creator_questions and image_data is None:
             answer = (
                 "I was created and developed by Chetangku Rangsa Marak, "
                 "a B.Sc. Physics student from Garo Hills."
@@ -608,7 +762,10 @@ def ask():
             result, status = generate_with_gemini(
                 question,
                 context=context,
-                knowledge_context=knowledge_context
+                knowledge_context=knowledge_context,
+                image_data=image_data,
+                image_mime_type=image_mime_type,
+                document_text=document_text
             )
 
             if status != "success":

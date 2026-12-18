@@ -64,45 +64,35 @@
         <section class="chat-area" id="chatArea">
 
             <div class="welcome" id="welcome">
-                <div class="welcome-mark">G</div>
-
-                <p class="eyebrow">WELCOME TO GARONA AI</p>
-
-                <h1>Your language.<br>
-                    <span>Your voice.</span>
-                </h1>
-
-                <p class="welcome-text">
-                    Learn, explore, ask questions and discover the Garo language.
-                    Your AI assistant for learning and everyday questions.
-                </p>
+                <div class="welcome-heading">
+                    <h1>What can I help you with?</h1>
+                    <p>Your Garo AI assistant</p>
+                </div>
 
                 <div class="suggestions">
-
-                    <button class="suggestion"
+                    <button class="suggestion suggestion-garo"
                             data-prompt="Help me learn basic Garo greetings.">
                         <span class="suggestion-icon">👋</span>
-                        <span>Learn Garo greetings</span>
+                        <span>Learn Garo</span>
                     </button>
 
-                    <button class="suggestion"
-                            data-prompt="Translate a simple English sentence into Garo and explain it.">
-                        <span class="suggestion-icon">🌐</span>
-                        <span>English to Garo</span>
-                    </button>
-
-                    <button class="suggestion"
-                            data-prompt="Tell me about the Garo language.">
-                        <span class="suggestion-icon">📚</span>
-                        <span>About the Garo language</span>
-                    </button>
-
-                    <button class="suggestion"
+                    <button class="suggestion suggestion-study"
                             data-prompt="Explain a basic physics concept in simple language.">
-                        <span class="suggestion-icon">⚛️</span>
-                        <span>Learn science</span>
+                        <span class="suggestion-icon">🎓</span>
+                        <span>Study help</span>
                     </button>
 
+                    <button class="suggestion suggestion-dictionary"
+                            data-prompt="Translate a simple English sentence into Garo and explain it.">
+                        <span class="suggestion-icon">📖</span>
+                        <span>Dictionary</span>
+                    </button>
+
+                    <button class="suggestion suggestion-ask"
+                            data-prompt="Tell me about the Garo language.">
+                        <span class="suggestion-icon">💬</span>
+                        <span>Ask anything</span>
+                    </button>
                 </div>
             </div>
 
@@ -124,15 +114,31 @@
                             title="Add attachment">＋</button>
 
                     <div class="attachment-menu" id="attachmentMenu">
-                        <button type="button" id="uploadFileBtn">
-                            <span>📄</span> Upload a file
+                        <button type="button" id="cameraBtn">
+                            <span class="attachment-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-4L8.5 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.5L14 4Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                            </span>
+                            <span class="attachment-label">Camera</span>
                         </button>
+
                         <button type="button" id="uploadImageBtn">
-                            <span>🖼️</span> Upload an image
+                            <span class="attachment-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                            </span>
+                            <span class="attachment-label">Photos</span>
+                        </button>
+
+                        <button type="button" id="uploadFileBtn">
+                            <span class="attachment-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7"/><path d="M8 15h8M8 18h6"/></svg>
+                            </span>
+                            <span class="attachment-label">Files</span>
                         </button>
                     </div>
 
-                    <input type="file" id="fileInput" hidden>
+                    <input type="file" id="cameraInput"
+                           accept="image/*" capture="environment" hidden>
+                    <input type="file" id="fileInput" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
                     <input type="file" id="imageInput"
                            accept="image/*" hidden>
                 </div>
@@ -169,6 +175,33 @@
                 >↑</button>
 
             </form>
+
+
+            <div class="image-editor-modal" id="imageEditorModal" hidden>
+                <div class="image-editor-panel">
+                    <div class="image-editor-header">
+                        <strong>Edit image</strong>
+                        <button type="button" id="closeImageEditor"
+                                aria-label="Close editor">×</button>
+                    </div>
+
+                    <div class="image-editor-canvas-wrap">
+                        <canvas id="imageEditorCanvas"></canvas>
+                    </div>
+
+                    <div class="image-editor-toolbar">
+                        <button type="button" id="cropImageBtn">Crop</button>
+                        <button type="button" id="rotateImageBtn">Rotate</button>
+                        <button type="button" id="drawImageBtn">Draw</button>
+                        <button type="button" id="undoImageBtn">Undo</button>
+                    </div>
+
+                    <div class="image-editor-footer">
+                        <button type="button" id="cancelImageEdit">Cancel</button>
+                        <button type="button" id="saveImageEdit">Save image</button>
+                    </div>
+                </div>
+            </div>
 
         </footer>
 

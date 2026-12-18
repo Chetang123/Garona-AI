@@ -824,3 +824,863 @@ button {
     padding: 10px 0;
     margin: 14px 0;
 }
+
+/* ===== GARONA AI COLORFUL WELCOME SCREEN ===== */
+
+.welcome {
+    width: min(100%, 680px);
+    max-width: 680px;
+    margin: auto;
+    padding: 45px 20px 35px;
+    text-align: center;
+}
+
+.welcome-heading h1 {
+    margin: 0;
+    color: #f5f5f5;
+    font-size: clamp(30px, 5vw, 42px);
+    line-height: 1.2;
+    font-weight: 650;
+    letter-spacing: -1.4px;
+}
+
+.welcome-heading p {
+    margin: 13px 0 38px;
+    color: #999ba5;
+    font-size: 15px;
+}
+
+.suggestions {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.suggestion {
+    min-height: 88px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    text-align: left;
+    border: 1px solid #30313b;
+    border-radius: 17px;
+    background: #17181f;
+    color: #f1f1f4;
+    font-size: 15px;
+    font-weight: 550;
+    transition: transform .2s ease, border-color .2s ease,
+                background .2s ease;
+}
+
+.suggestion:hover {
+    transform: translateY(-3px);
+    background: #20212a;
+}
+
+.suggestion-icon {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    font-size: 21px;
+}
+
+.suggestion-garo .suggestion-icon {
+    background: #243c70;
+}
+
+.suggestion-study .suggestion-icon {
+    background: #49316b;
+}
+
+.suggestion-dictionary .suggestion-icon {
+    background: #205744;
+}
+
+.suggestion-ask .suggestion-icon {
+    background: #654522;
+}
+
+.suggestion-garo:hover {
+    border-color: #527edb;
+}
+
+.suggestion-study:hover {
+    border-color: #a276e6;
+}
+
+.suggestion-dictionary:hover {
+    border-color: #4cbd91;
+}
+
+.suggestion-ask:hover {
+    border-color: #d49a50;
+}
+
+@media (max-width: 600px) {
+    .welcome {
+        padding: 30px 8px 25px;
+    }
+
+    .welcome-heading h1 {
+        font-size: 29px;
+        letter-spacing: -0.8px;
+    }
+
+    .welcome-heading p {
+        margin-bottom: 28px;
+    }
+
+    .suggestions {
+        gap: 10px;
+    }
+
+    .suggestion {
+        min-height: 78px;
+        padding: 12px;
+        gap: 9px;
+        font-size: 13px;
+    }
+
+    .suggestion-icon {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+        font-size: 18px;
+    }
+}
+
+
+/* ===== GARONA AI: CHATGPT-INSPIRED COLOUR THEME ===== */
+
+/* User message bubble */
+.message.user .message-content {
+    background: linear-gradient(135deg, #193b70, #244f91);
+    border: 1px solid #3266a8;
+    color: #f5f8ff;
+    border-radius: 19px 19px 5px 19px;
+}
+
+/* Assistant answer: clean text, no large bubble */
+.message.assistant .message-content {
+    background: transparent;
+    color: #e5e9f2;
+    padding: 4px 0;
+    line-height: 1.85;
+}
+
+/* Garona avatar */
+.message.assistant .avatar {
+    background: linear-gradient(135deg, #167c72, #5142a5);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(64, 170, 170, 0.18);
+}
+
+/* User avatar */
+.message.user .avatar {
+    background: linear-gradient(135deg, #2855a0, #553b9a);
+    color: #ffffff;
+}
+
+/* Main headings: blue */
+.message.assistant .message-content h1,
+.message.assistant .message-content h2 {
+    color: #78b7ff;
+}
+
+/* Secondary headings: purple */
+.message.assistant .message-content h3,
+.message.assistant .message-content h4 {
+    color: #c2a0ff;
+}
+
+/* Important words */
+.message.assistant .message-content strong,
+.message.assistant .message-content b {
+    color: #80c8ff;
+    font-weight: 700;
+}
+
+/* Emphasised text */
+.message.assistant .message-content em,
+.message.assistant .message-content i {
+    color: #e8bd75;
+}
+
+/* Links */
+.message.assistant .message-content a {
+    color: #72baff;
+    text-decoration: none;
+}
+
+.message.assistant .message-content a:hover {
+    color: #b39aff;
+    text-decoration: underline;
+}
+
+/* Inline code */
+.message.assistant .message-content :not(pre) > code {
+    color: #80dfb5;
+    background: #172d2a;
+    border: 1px solid #285448;
+    padding: 2px 6px;
+    border-radius: 5px;
+}
+
+/* Code blocks */
+.message.assistant .message-content pre {
+    background: #111c2b;
+    border: 1px solid #304d70;
+    border-left: 3px solid #579bdf;
+    border-radius: 11px;
+    padding: 16px;
+    color: #dceaff;
+}
+
+/* Blockquotes and important explanations */
+.message.assistant .message-content blockquote {
+    background: #142923;
+    border-left: 3px solid #45c49a;
+    border-radius: 0 9px 9px 0;
+    color: #c5eadc;
+    padding: 12px 15px;
+}
+
+/* Lists */
+.message.assistant .message-content li::marker {
+    color: #ffffff !important;
+}
+
+/* Tables */
+.message.assistant .message-content th {
+    background: #202d49;
+    color: #a9ccff;
+    border-color: #3a5278;
+}
+
+.message.assistant .message-content td {
+    border-color: #343e50;
+}
+
+.message.assistant .message-content tr:nth-child(even) td {
+    background: #171f2b;
+}
+
+/* Highlighted text, if rendered */
+.message.assistant .message-content mark {
+    background: #57451c;
+    color: #ffda85;
+    padding: 2px 5px;
+    border-radius: 4px;
+}
+
+/* Composer accent */
+.composer {
+    border-color: #394b6c;
+}
+
+.composer:focus-within {
+    border-color: #579bdf;
+    box-shadow: 0 0 0 3px rgba(75, 139, 218, 0.12);
+}
+
+/* Send button */
+.send-btn {
+    background: linear-gradient(135deg, #397fe0, #6651c9);
+    color: #ffffff;
+}
+
+/* Attachment button */
+.attachment-btn {
+    color: #8dbaff;
+}
+
+/* Microphone button */
+.mic-btn {
+    color: #72d4b0;
+}
+
+/* Mobile spacing */
+@media (max-width: 600px) {
+    .message {
+        gap: 9px;
+        margin: 21px 0;
+    }
+
+    .message-content {
+        max-width: 92%;
+    }
+
+    .message.assistant .message-content {
+        font-size: 14px;
+    }
+}
+
+
+/* ===== GARONA AI: CORRECTED BLACK & WHITE THEME ===== */
+
+/* Normal assistant text */
+.message.assistant .message-content {
+    color: #eeeeee !important;
+}
+
+/* Headings */
+.message.assistant .message-content h1,
+.message.assistant .message-content h2,
+.message.assistant .message-content h3,
+.message.assistant .message-content h4 {
+    color: #ffffff !important;
+}
+
+/* Bold and italic text */
+.message.assistant .message-content strong,
+.message.assistant .message-content b,
+.message.assistant .message-content em,
+.message.assistant .message-content i {
+    color: #ffffff !important;
+}
+
+/* Blue only for links */
+.message.assistant .message-content a {
+    color: #60a5fa !important;
+}
+
+/* User message */
+.message.user .message-content {
+    background: #252525 !important;
+    border: 1px solid #383838 !important;
+    color: #ffffff !important;
+}
+
+/* Code */
+.message.assistant .message-content pre {
+    background: #171717 !important;
+    border: 1px solid #383838 !important;
+    border-left: 3px solid #4285f4 !important;
+    color: #eeeeee !important;
+}
+
+.message.assistant .message-content :not(pre) > code {
+    background: #252525 !important;
+    border: 1px solid #444444 !important;
+    color: #eeeeee !important;
+}
+
+/* Quotes */
+.message.assistant .message-content blockquote {
+    background: #202020 !important;
+    border-left: 3px solid #4285f4 !important;
+    color: #eeeeee !important;
+}
+
+/* Tables */
+.message.assistant .message-content th {
+    background: #252525 !important;
+    color: #ffffff !important;
+    border-color: #444444 !important;
+}
+
+.message.assistant .message-content td {
+    background: transparent !important;
+    color: #eeeeee !important;
+    border-color: #444444 !important;
+}
+
+/* All Garona logos: visible blue gradient with white G */
+.brand-icon,
+.welcome-mark,
+.mobile-logo,
+.creator-mark,
+.message.assistant .avatar {
+    background: linear-gradient(135deg, #2878df, #5948bd) !important;
+    color: #ffffff !important;
+}
+
+/* Blue interactive accents */
+.send-btn {
+    background: #2878df !important;
+    color: #ffffff !important;
+}
+
+.attachment-btn,
+.mic-btn {
+    color: #60a5fa !important;
+}
+
+.composer:focus-within {
+    border-color: #4285f4 !important;
+    box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.12) !important;
+}
+
+
+/* ===== SKY BLUE CHAT DESIGN ===== */
+
+/* Sent messages */
+.message.user .message-content {
+    background: #38BDF8 !important;
+    border: 1px solid #7DD3FC !important;
+    color: #082F49 !important;
+}
+
+/* Bottom typing box */
+.composer {
+    background: #DDF4FF !important;
+    border: 2px solid #38BDF8 !important;
+    border-radius: 22px !important;
+}
+
+/* Typing text */
+.composer textarea {
+    color: #082F49 !important;
+    caret-color: #0284C7;
+}
+
+.composer textarea::placeholder {
+    color: #52758A !important;
+}
+
+/* Attachment and microphone */
+.composer .attachment-btn,
+.composer .mic-btn {
+    color: #0284C7 !important;
+}
+
+/* Send button */
+.composer .send-btn {
+    background: #0284C7 !important;
+    color: #FFFFFF !important;
+}
+
+.composer:focus-within {
+    border-color: #0284C7 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2) !important;
+}
+
+
+/* ===== CHATGPT-STYLE COMPOSER ===== */
+
+.composer {
+    min-height: 64px !important;
+    background: #212121 !important;
+    border: 1px solid #383838 !important;
+    border-radius: 35px !important;
+    box-shadow: none !important;
+    padding: 7px 10px 7px 15px !important;
+    gap: 8px;
+}
+
+.composer textarea {
+    background: transparent !important;
+    color: #ffffff !important;
+    font-size: 17px !important;
+    caret-color: #39A9FF !important;
+}
+
+.composer textarea::placeholder {
+    color: #858585 !important;
+}
+
+.composer .attachment-btn {
+    background: transparent !important;
+    color: #ffffff !important;
+    border: none !important;
+    font-size: 30px !important;
+}
+
+.composer .mic-btn {
+    background: transparent !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+.composer .send-btn {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    border-radius: 50% !important;
+    background: #399FF3 !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+.composer:focus-within {
+    background: #212121 !important;
+    border: 1px solid #383838 !important;
+    box-shadow: none !important;
+}
+
+
+/* ===== GARONA IMAGE EDITOR ===== */
+
+.image-editor-modal[hidden] {
+    display: none !important;
+}
+
+.image-editor-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.82);
+}
+
+.image-editor-panel {
+    width: min(760px, 100%);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 18px;
+    border: 1px solid #383838;
+    border-radius: 18px;
+    background: #202020;
+    color: #fff;
+}
+
+.image-editor-header,
+.image-editor-footer,
+.image-editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.image-editor-header {
+    margin-bottom: 16px;
+}
+
+.image-editor-header button,
+.image-editor-toolbar button,
+.image-editor-footer button {
+    border: 1px solid #444;
+    border-radius: 10px;
+    padding: 10px 15px;
+    background: #303030;
+    color: #fff;
+    cursor: pointer;
+}
+
+.image-editor-header button {
+    font-size: 22px;
+}
+
+.image-editor-canvas-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 220px;
+    max-height: 58vh;
+    overflow: auto;
+    border-radius: 12px;
+    background: #111;
+}
+
+#imageEditorCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 55vh;
+    touch-action: none;
+}
+
+.image-editor-toolbar {
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 16px 0;
+}
+
+.image-editor-toolbar button:focus,
+.image-editor-toolbar button.active {
+    border-color: #399ff3;
+    background: #174a70;
+}
+
+.image-editor-footer {
+    justify-content: flex-end;
+    border-top: 1px solid #383838;
+    padding-top: 14px;
+}
+
+.image-editor-footer #saveImageEdit {
+    background: #399ff3;
+    border-color: #399ff3;
+}
+
+
+/* ===== CHATGPT STYLE IMAGE ATTACHMENT PREVIEW ===== */
+
+.image-attachment-preview {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 9px !important;
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px !important;
+    margin: 0 auto 10px !important;
+    background: #202020 !important;
+    border: 1px solid #383838;
+    border-radius: 17px;
+}
+
+.image-preview-thumbnail {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(220px, 65vw);
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 11px;
+}
+
+.image-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+}
+
+.image-preview-action {
+    border: 0;
+    border-radius: 9px;
+    padding: 7px 10px;
+    background: #303030;
+    color: #f5f5f5;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.image-preview-action:active {
+    background: #444;
+}
+
+.image-preview-action.remove {
+    color: #ff7777;
+}
+
+@media (max-width: 600px) {
+    .image-attachment-preview {
+        margin-left: 10px !important;
+        margin-right: auto !important;
+    }
+}
+
+
+/* ===== IMAGE PREVIEW INSIDE COMPOSER ===== */
+
+.composer {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.composer .image-attachment-preview {
+    order: -1;
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 5px !important;
+    padding: 9px !important;
+    background: #292929 !important;
+    border: 0;
+    border-radius: 20px;
+}
+
+.composer .image-preview-thumbnail {
+    max-width: min(260px, 75vw);
+    max-height: 170px;
+    object-fit: contain;
+}
+
+.composer .image-preview-toolbar {
+    justify-content: flex-start;
+}
+
+/* ===== GARONA CLEAN ATTACHMENT MENU ===== */
+
+.attachment-menu {
+    width: 210px !important;
+    padding: 7px !important;
+    background: #242424 !important;
+    border: 1px solid #414141 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .45) !important;
+    bottom: 58px !important;
+}
+
+.attachment-menu button {
+    display: flex !important;
+    align-items: center !important;
+    gap: 13px !important;
+    width: 100% !important;
+    min-height: 49px !important;
+    padding: 10px 12px !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: #f5f5f5 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    transition: background .15s ease !important;
+}
+
+.attachment-menu button:hover,
+.attachment-menu button:active {
+    background: #383838 !important;
+}
+
+.attachment-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+    color: #ffffff;
+}
+
+.attachment-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.attachment-label {
+    color: #f5f5f5;
+}
+
+/* ===== SEPARATE SENT IMAGE AND PROMPT ===== */
+
+.message.user {
+    align-items: flex-start;
+}
+
+.user-message-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    width: fit-content;
+    max-width: 85%;
+    min-width: 0;
+}
+
+.sent-message-image {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    border-radius: 18px;
+}
+
+.message.user .message-content {
+    width: fit-content;
+    max-width: 100%;
+    background: #0879c9;
+    color: #ffffff;
+    border: none;
+    border-radius: 18px 18px 5px 18px;
+    padding: 12px 17px;
+}
+
+@media (max-width: 600px) {
+    .user-message-stack {
+        max-width: 90%;
+    }
+
+    .sent-message-image {
+        max-height: 260px;
+    }
+}
+
+/* FIX: Always hide cleared image attachment preview */
+.image-attachment-preview[hidden] {
+    display: none !important;
+}
+
+
+/* ===== DOCUMENT ATTACHMENT PREVIEW ===== */
+
+.document-attachment-preview {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px;
+    margin: 0 0 5px;
+    background: #292929;
+    border-radius: 20px;
+}
+
+.document-attachment-preview[hidden] {
+    display: none !important;
+}
+
+.document-preview-card,
+.sent-document-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    max-width: 100%;
+    padding: 10px 12px;
+    background: #202020;
+    border: 1px solid #383838;
+    border-radius: 13px;
+}
+
+.document-preview-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #383838;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.document-preview-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.document-preview-name,
+.sent-document-name {
+    overflow-wrap: anywhere;
+    color: #f5f5f5;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.document-preview-size,
+.sent-document-size {
+    margin-top: 4px;
+    color: #a5a5a5;
+    font-size: 11px;
+}
+
+.sent-document-card {
+    align-self: flex-end;
+    width: fit-content;
+    max-width: min(300px, 75vw);
+    margin-bottom: 2px;
+}
+
+.sent-document-card .sent-document-name {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .document-attachment-preview {
+        padding: 9px;
+    }
+}
