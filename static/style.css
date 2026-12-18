@@ -3145,3 +3145,49 @@ html[data-theme="light"] .composer #sendBtn {
         color: #ffffff;
     }
 }
+
+/* MOBILE LAYOUT FIX — restore fixed sidebar after settings styles */
+@media (max-width: 700px) {
+    .app-shell {
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    .sidebar {
+        position: fixed !important;
+        top: 0;
+        bottom: 0;
+        left: -280px;
+        width: 265px;
+        min-width: 265px;
+        height: 100dvh;
+        z-index: 1000;
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .main {
+        flex: 1 1 0%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .chat-area,
+    .composer-wrap {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .welcome {
+        width: 100%;
+        max-width: 680px;
+    }
+
+    .suggestions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
