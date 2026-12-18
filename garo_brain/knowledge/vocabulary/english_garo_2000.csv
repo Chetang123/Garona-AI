@@ -1,0 +1,202 @@
+﻿id,english,garo,meaning,example,category,status
+1,Water,chi,,,,user_provided
+2,Food,cha.ani,,,,user_provided
+3,House,nok,,,,user_provided
+4,Family,nokdang,,,,user_provided
+5,Mother,A.ai ba ma.gipa,,,,user_provided
+6,Father,Baba ba pagipa,,,,user_provided
+7,Child,Bi.sa,,,,user_provided
+8,Friend,ripeng,,,,user_provided
+9,School,Skul,,,,user_provided
+10,Book,Lekka,,,,user_provided
+11,Brother,jujong,,,,user_provided
+12,Sister,nono,,,,user_provided
+13,Son,depante,,,,user_provided
+14,Daughter,demechik,,,,user_provided
+15,Baby,Bi.sa bakgitchak,,,,user_provided
+16,Man,Me.sa,,,,user_provided
+17,Woman,Me.chik,,,,user_provided
+18,Person,mande,,,,user_provided
+19,People,manderang,,,,user_provided
+20,Name,Bimung,,,,user_provided
+21,Age,Bilsi,,,,user_provided
+22,Life,"janggi, ba tangkuengipa",,,,user_provided
+23,Death,sia,,,,user_provided
+24,Love,Ka.saa,,,,user_provided
+25,Happiness,Kusi ong.a,,,,user_provided
+26,Sadness,Duk ong.a,,,,user_provided
+27,Anger,ka.o nanga,,,,user_provided
+28,Fear,Kenna,,,,user_provided
+29,Friendship,ripeng daka,,,,user_provided
+30,Village,Songadam,,,,user_provided
+31,Town,Jilla,,,,user_provided
+32,City,dalgipa jilla,,,,user_provided
+33,Road,sorok,,,,user_provided
+34,Path,rama ,,,,user_provided
+35,River,Chibima,,,,user_provided
+36,Mountain,A.bri,,,,user_provided
+37,Forest,Buring ,,,,user_provided
+38,Tree,Bol,,,,user_provided
+39,Flower,Bibal ,,,,user_provided
+40,Leaf,bijak,,,,user_provided
+41,Fruit,Bite,,,,user_provided
+42,Seed,Bitchil,,,,user_provided
+43,Animal,Jilgipa matburing,,,,user_provided
+44,Dog,Achak,,,,user_provided
+45,Cat,menggo,,,,user_provided
+46,Bird,Do.o,,,,user_provided
+47,Fish,Na.tok,,,,user_provided
+48,Cow,matchu,,,,user_provided
+49,Goat,Do.bok,,,,user_provided
+50,Pig,wak,,,,user_provided
+51,Chicken,do.o bi.sa,,,,user_provided
+52,Egg,do.chi,,,,user_provided
+53,Milk,dut,,,,user_provided
+54,Rice,Mi,,,,user_provided
+55,Meat,Be.en,,,,user_provided
+56,Salt,kari,,,,user_provided
+57,Sugar,chini,,,,user_provided
+58,Fire,wa.al,,,,user_provided
+59,Smoke,wal.ku,,,,user_provided
+60,Air,balwa,,,,user_provided
+61,Rain,Mikka,,,,user_provided
+62,Sun,sal,,,,user_provided
+63,Moon,jajong,,,,user_provided
+64,Star,aski,,,,user_provided
+65,Sky,salgi,,,,user_provided
+66,Cloud,aram,,,,user_provided
+67,Wind,balwa tarakgipa,,,,user_provided
+68,Earth,A.gilsak,,,,user_provided
+69,Stone,Rong.te,,,,user_provided
+70,Sand,An.cheng,,,,user_provided
+71,Waterfall,Chi dare ,,,,user_provided
+72,Day,Sal,,,,user_provided
+73,Night,wal,,,,user_provided
+74,Morning,pring,,,,user_provided
+75,Evening,atam,,,,user_provided
+76,Today,da.al,,,,user_provided
+77,Tomorrow,knal,,,,user_provided
+78,Yesterday,mijal,,,,user_provided
+79,Time,somoi,,,,user_provided
+80,Hour,konta,,,,user_provided
+81,Minute,minit,,,,user_provided
+82,Week,anti,,,,user_provided
+83,Month,Ja,,,,user_provided
+84,Year,bilsi,,,,user_provided
+85,Work,kam ka.a,,,,user_provided
+86,Job,Kam,,,,user_provided
+87,Money,tangka,,,,user_provided
+88,Market,bajar,,,,user_provided
+89,Shop,dokan,,,,user_provided
+90,Clothes,Ba.ra rang,,,,user_provided
+91,Shoes,Jutta,,,,user_provided
+92,Door,do.ga,,,,user_provided
+93,Window,Kelki,,,,user_provided
+94,Kitchen,babilsi,,,,user_provided
+95,Bedroom,Tusichakram biap,,,,user_provided
+96,Chair,Chokki,,,,user_provided
+97,Table,Tebil,,,,user_provided
+98,Bed,Palang,,,,user_provided
+99,Hand,jak,,,,user_provided
+100,Foot,ja.a,,,,user_provided
+101,Head,sko,,,,user_provided
+102,Eye,mikkron,,,,user_provided
+103,Ear,nachil,,,,user_provided
+104,Nose,gingting,,,,user_provided
+105,Mouth,ku.sik,,,,user_provided
+106,Tooth,wagam,,,,user_provided
+107,Tongue,sre,,,,user_provided
+108,Hair,kni,,,,user_provided
+109,Face,mikkang,,,,user_provided
+110,Neck,gitok,,,,user_provided
+111,Shoulder,pakkre,,,,user_provided
+112,Arm,jaktong,,,,user_provided
+113,Elbow,jakgittok,,,,user_provided
+114,Finger,jaksi,,,,user_provided
+115,Thumb,jaksi bima,,,,user_provided
+116,Nail,jaksikil,,,,user_provided
+117,Chest,ka.bak,,,,user_provided
+118,Back,ki.sang,,,,user_provided
+119,Stomach,ok,,,,user_provided
+120,Heart,ka.tong,,,,user_provided
+121,Blood,An.chi,,,,user_provided
+122,Bone,greng,,,,user_provided
+123,Skin,bigil,,,,user_provided
+124,Leg,ja.a,,,,user_provided
+125,Knee,ja.sku,,,,user_provided
+126,Toe,ja.si,,,,user_provided
+127,Brain,taning,,,,user_provided
+128,Father-in-law,,,,,needs_translation
+129,Mother-in-law,,,,,needs_translation
+130,Husband,Segipa,,,,user_provided
+131,Wife,jikgipa,,,,user_provided
+132,Grandfather,atchu,,,,user_provided
+133,Grandmother,ambi,,,,user_provided
+134,Uncle,mama,,,,user_provided
+135,Aunt,mani,,,,user_provided
+136,Cousin,jonggipa nogipa,,,,user_provided
+137,Neighbor,noksul,,,,user_provided
+138,Guest,a.gital mande,,,,user_provided
+139,Teacher,skigipa,,,,user_provided
+140,Student,chatro chatri,,,,user_provided
+141,Doctor,Dakdol ba saako sangipa,,,,user_provided
+142,Nurse,Sagiparangko nitimgipa,,,,user_provided
+143,Farmer,ge.e game cha.gipa,,,,user_provided
+144,Driver,Gari saltimgipa,,,,user_provided
+145,Fisherman,Milsi ba jal goronggipa mande,,,,user_provided
+146,Hunter,sikar ka.gipa,,,,user_provided
+147,Leader,Dilgipa,,,,user_provided
+148,King,raja,,,,user_provided
+149,Queen,rani,,,,user_provided
+150,Childcare,bisa nirokgipa,,,,user_provided
+151,Marriage,bia ka.a,,,,user_provided
+152,Wedding,bia ka.a,,,,user_provided
+153,Birth,atchia,,,,user_provided
+154,Pregnant,oko donga ba okgnanga,,,,user_provided
+155,Hungry,okria,,,,user_provided
+156,Thirsty,chi ringna ska,,,,user_provided
+157,Tired,nenga,,,,user_provided
+158,Sick,sakama,,,,user_provided
+159,Healthy,been anseng baljoka,,,,user_provided
+160,Strong,bilaka,,,,user_provided
+161,Weak,bilgria,,,,user_provided
+162,Big,dala,,,,user_provided
+163,Small,chonna,,,,user_provided
+164,Long,ro.a,,,,user_provided
+165,Short,kan.dika,,,,user_provided
+166,Tall,changroa,,,,user_provided
+167,Short (height),bakandika,,,,user_provided
+168,Good,nama,,,,user_provided
+169,Bad,namja,,,,user_provided
+170,Beautiful,Sila,,,,user_provided
+171,Ugly,silja,,,,user_provided
+172,Hot,ding.a,,,,user_provided
+173,Cold,"kasina, chikkema",,,,user_provided
+174,Warm,ding.a,,,,user_provided
+175,Clean,rongtala,,,,user_provided
+176,Dirty,"rongtalja, mitchia",,,,user_provided
+177,New,gittal,,,,user_provided
+178,Old,gitcham,,,,user_provided
+179,Young,dambe,,,,user_provided
+180,Fast,taraka,,,,user_provided
+181,Slow,ka.sina,,,,user_provided
+182,Heavy,jrea,,,,user_provided
+183,Light (not heavy),Bange jreaba ongja jrejaba ongja dakgipa,,,,user_provided
+184,Hard,raka,,,,user_provided
+185,Soft,nom.a,,,,user_provided
+186,Wet,sosia,,,,user_provided
+187,Dry,ran.a,,,,user_provided
+188,Full,chu.gimik,,,,user_provided
+189,Empty,bangbang,,,,user_provided
+190,Near,sepang,,,,user_provided
+191,Far,chel.a,,,,user_provided
+192,Inside,ninga,,,,user_provided
+193,Outside,a.pal,,,,user_provided
+194,Above,kosak,,,,user_provided
+195,Below,ka.ma,,,,user_provided
+196,Front,mikkang,,,,user_provided
+197,Behind,ki.sang,,,,user_provided
+198,Left,jakasi,,,,user_provided
+199,Right,jakra,,,,user_provided
+200,Open,kulia ba oa,,,,user_provided
+201,Closed,chipa,,,,user_provided
