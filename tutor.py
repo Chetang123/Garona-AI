@@ -360,41 +360,79 @@ def ask_garona(
             )
         ]
 
-    try:
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=contents,
-            config={
-                "system_instruction": SYSTEM_PROMPT,
-                "temperature": 0.7,
-                "max_output_tokens": max_output_tokens,
-                "thinking_config": {"thinking_level": "low"}
-            }
-        )
+    from time import sleep
 
-        answer = response.text
+    response = None
+    models_to_try = [MODEL, "gemini-3.1-flash-lite"]
 
-        if not answer:
-            print("AI ERROR: Gemini returned an empty answer.")
-            return None
+    for model_name in models_to_try:
+        for attempt in range(2):
+            try:
+                print(
+                    f"GEMINI REQUEST: model={model_name}, "
+                    f"attempt={attempt + 1}"
+                )
 
-        usage = getattr(response, "usage_metadata", None)
-        total_tokens = getattr(usage, "total_token_count", None)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config={
+                        "system_instruction": SYSTEM_PROMPT,
+                        "temperature": 0.7,
+                        "max_output_tokens": max_output_tokens,
+                        "thinking_config": {"thinking_level": "low"}
+                    }
+                )
+                break
 
-        if not isinstance(total_tokens, int) or total_tokens <= 0:
-            print("WARNING: Gemini usage metadata unavailable.")
-            return {
-                "answer": answer,
-                "total_tokens": None,
-                "usage_unknown": True
-            }
+            except Exception as e:
+                error_text = str(e).upper()
+                temporary = any(code in error_text for code in (
+                    "503", "UNAVAILABLE",
+                    "429", "RESOURCE_EXHAUSTED",
+                    "500", "INTERNAL",
+                    "502", "504"
+                ))
 
+                print(
+                    f"GEMINI ERROR: model={model_name}, "
+                    f"attempt={attempt + 1}: {e}"
+                )
+
+                if not temporary:
+                    return None
+
+                if attempt == 0:
+                    sleep(1.5)
+
+        if response is not None:
+            break
+
+        print(f"GEMINI FALLBACK: moving on from {model_name}")
+
+    if response is None:
+        print("AI ERROR: All Gemini model attempts failed.")
+        return None
+
+    answer = response.text
+
+    if not answer:
+        print("AI ERROR: Gemini returned an empty answer.")
+        return None
+
+    usage = getattr(response, "usage_metadata", None)
+    total_tokens = getattr(usage, "total_token_count", None)
+
+    if not isinstance(total_tokens, int) or total_tokens <= 0:
+        print("WARNING: Gemini usage metadata unavailable.")
         return {
             "answer": answer,
-            "total_tokens": total_tokens,
-            "usage_unknown": False
+            "total_tokens": None,
+            "usage_unknown": True
         }
 
-    except Exception as e:
-        print("AI ERROR:", e)
-        return None
+    return {
+        "answer": answer,
+        "total_tokens": total_tokens,
+        "usage_unknown": False
+    }
