@@ -580,7 +580,11 @@ def chat():
     if "user_id" not in session:
         return redirect("/")
 
-    return render_template("index.html")
+    return render_template(
+        "index.html",
+        username=session.get("username", "User"),
+        email=session.get("email", "")
+    )
 
 
 def generate_with_gemini(
@@ -803,17 +807,42 @@ def ask_voice():
         }), 401
 
     try:
+        user_id = session["user_id"]
         data = request.get_json(silent=True) or {}
         question = data.get("question", "").strip()
+        conversation_id = data.get("conversation_id")
 
         if not question:
             return jsonify({"error": "Please ask a question."}), 400
 
-        if not consume_daily_request(session["user_id"]):
+        if conversation_id is not None:
+            try:
+                conversation_id = int(conversation_id)
+            except (TypeError, ValueError):
+                return jsonify({"error": "Invalid conversation."}), 400
+
+            if not get_owned_conversation(user_id, conversation_id):
+                return jsonify({"error": "Conversation not found."}), 404
+
+        if not consume_daily_request(user_id):
             return jsonify({
                 "daily_limit_reached": True,
                 "error": "Today's usage limit has been reached. Please try again tomorrow."
             }), 429
+
+        context = []
+
+        if conversation_id is not None:
+            conn = get_db()
+            try:
+                context = get_recent_context(
+                    conn,
+                    user_id,
+                    conversation_id,
+                    limit=8
+                )
+            finally:
+                conn.close()
 
         knowledge_conn = get_db()
         try:
@@ -826,6 +855,7 @@ def ask_voice():
 
         result, status = generate_with_gemini(
             question,
+            context=context,
             knowledge_context=knowledge_context
         )
 
@@ -836,18 +866,34 @@ def ask_voice():
 
         answer = result["answer"]
 
-        # Generate audio for the Gemini response.
-        filename = generate_voice(answer)
+        saved_id = save_chat_turn(
+            user_id,
+            conversation_id,
+            question,
+            answer
+        )
+
+        if saved_id is None:
+            return jsonify({"error": "Conversation not found."}), 404
+
+        audio_url = None
+
+        try:
+            filename = generate_voice(answer)
+            audio_url = f"/voice/{filename}"
+        except Exception as voice_error:
+            print("VOCALTWIN ERROR:", str(voice_error))
 
         return jsonify({
             "answer": answer,
-            "audio_url": f"/voice/{filename}"
+            "conversation_id": saved_id,
+            "audio_url": audio_url
         }), 200
 
     except Exception as e:
         print("VOICE CHAT ERROR:", str(e))
         return jsonify({
-            "error": "Voice generation failed. Please try again."
+            "error": "Voice chat failed. Please try again."
         }), 500
 
 

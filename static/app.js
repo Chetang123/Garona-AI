@@ -4,6 +4,7 @@ const form = document.getElementById("chatForm");
 const input = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
 const voiceBtn = document.getElementById("voiceBtn");
+const voiceModeBtn = document.getElementById("voiceModeBtn");
 const voiceStatus = document.getElementById("voiceStatus");
 const conversationList = document.getElementById("conversationList");
 const newChatBtn = document.getElementById("newChat");
@@ -725,51 +726,428 @@ document.addEventListener("click", () => {
     attachmentMenu.classList.remove("open");
 });
 
-/* SPEECH TO TEXT */
+/* GARONA CONVERSATIONAL VOICE MODE */
 
-const SpeechRecognition =
+const voiceMode = document.getElementById("voiceMode");
+const voiceOrb = document.getElementById("voiceOrb");
+const voiceModeStatus = document.getElementById("voiceModeStatus");
+const voiceModeHint = document.getElementById("voiceModeHint");
+const voiceTranscript = document.getElementById("voiceTranscript");
+const voiceResponse = document.getElementById("voiceResponse");
+const voiceMuteBtn = document.getElementById("voiceMuteBtn");
+const voiceMuteIcon = document.getElementById("voiceMuteIcon");
+const voiceMuteLabel = document.getElementById("voiceMuteLabel");
+const voiceEndBtn = document.getElementById("voiceEndBtn");
+const voiceCloseBtn = document.getElementById("voiceCloseBtn");
+
+const VoiceRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
-if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
+let voiceModeActive = false;
+let voiceMuted = false;
+let voiceProcessing = false;
+let voicePendingText = "";
+let voiceSilenceTimer = null;
+let voiceAudio = null;
+let voiceRestartTimer = null;
+
+function scheduleVoiceListening(delay) {
+    clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = setTimeout(() => {
+        voiceRestartTimer = null;
+        startVoiceListening();
+    }, delay);
+}
+
+function setVoiceState(state, status, hint) {
+    voiceOrb.dataset.state = state;
+    voiceModeStatus.textContent = status;
+    voiceModeHint.textContent = hint;
+}
+
+function startVoiceListening() {
+    if (!voiceModeActive || voiceMuted || voiceProcessing || !recognition) return;
+
+    try {
+        recognition.start();
+    } catch (error) {
+        // Recognition may already be starting or listening.
+    }
+}
+
+function stopVoiceListening() {
+    clearTimeout(voiceSilenceTimer);
+    clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = null;
+
+    if (recognition) {
+        try {
+            recognition.stop();
+        } catch (error) {}
+    }
+}
+
+function openVoiceMode() {
+    if (!VoiceRecognition) {
+        voiceStatus.textContent =
+            "Voice recognition is not supported in this browser. Try a supported browser.";
+        return;
+    }
+
+    voiceModeActive = true;
+    voiceMuted = false;
+    voiceProcessing = false;
+    voicePendingText = "";
+
+    voiceMode.hidden = false;
+    voiceTranscript.textContent = "";
+    voiceResponse.textContent = "";
+    voiceMuteIcon.textContent = "Ⅱ";
+    voiceMuteLabel.textContent = "Mute";
+
+    recognition = new VoiceRecognition();
     recognition.lang = "en-IN";
-    recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.continuous = true;
+    recognition.interimResults = true;
 
     recognition.onstart = () => {
-        voiceBtn.classList.add("active");
-        voiceStatus.textContent = "Listening... Speak now.";
+        if (voiceModeActive && !voiceMuted && !voiceProcessing) {
+            setVoiceState("listening", "Listening...", "Speak naturally. Garona is listening.");
+        }
     };
 
     recognition.onresult = event => {
-        input.value = event.results[0][0].transcript;
-        input.focus();
-        input.dispatchEvent(new Event("input"));
-        voiceStatus.textContent = "Speech converted to text. Press send when ready.";
+        let interim = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+
+            if (event.results[i].isFinal) {
+                voicePendingText += transcript + " ";
+            } else {
+                interim += transcript;
+            }
+        }
+
+        voiceTranscript.textContent =
+            (voicePendingText + interim).trim();
+
+        if (voicePendingText.trim()) {
+            clearTimeout(voiceSilenceTimer);
+            voiceSilenceTimer = setTimeout(() => {
+                stopVoiceListening();
+            }, 1200);
+        }
     };
 
     recognition.onerror = event => {
-        voiceStatus.textContent =
-            event.error === "not-allowed"
-                ? "Microphone permission was denied."
-                : "Could not recognise speech. Please try again.";
+        if (!voiceModeActive) return;
+
+        if (event.error === "not-allowed") {
+            setVoiceState("error", "Microphone access denied",
+                "Allow microphone access in your browser settings.");
+            voiceModeActive = false;
+            return;
+        }
+
+        if (event.error !== "no-speech" && event.error !== "aborted") {
+            setVoiceState("error", "Microphone problem",
+                "Please check your microphone and try again.");
+        }
     };
 
     recognition.onend = () => {
-        voiceBtn.classList.remove("active");
+        if (!voiceModeActive) return;
+
+        if (voicePendingText.trim() && !voiceProcessing && !voiceMuted) {
+            const question = voicePendingText.trim();
+            voicePendingText = "";
+            sendVoiceTurn(question);
+            return;
+        }
+
+        if (!voiceMuted && !voiceProcessing) {
+            setVoiceState("listening", "Listening...",
+                "Speak naturally. Garona is listening.");
+            scheduleVoiceListening(300);
+        }
     };
 
-    voiceBtn.addEventListener("click", () => {
-        try {
-            recognition.start();
-        } catch (error) {
-            voiceStatus.textContent = "Microphone is already listening.";
-        }
-    });
-} else {
-    voiceBtn.disabled = true;
-    voiceBtn.title = "Speech recognition is not supported in this browser.";
+    startVoiceListening();
 }
+
+async function sendVoiceTurn(question) {
+    if (!voiceModeActive || voiceProcessing || !question) return;
+
+    voiceProcessing = true;
+    stopVoiceListening();
+
+    voiceTranscript.textContent = question;
+    voiceResponse.textContent = "";
+
+    setVoiceState("thinking", "Thinking...",
+        "Garona is preparing your answer.");
+
+    addMessage("user", question);
+
+    try {
+        const response = await fetch("/ask_voice", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: question,
+                conversation_id: currentConversationId
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.login_required || response.status === 401) {
+            endVoiceMode();
+            window.location.href = "/";
+            return;
+        }
+
+        if (data.daily_limit_reached || response.status === 429) {
+            setVoiceState("error", "Daily limit reached",
+                "Please try again tomorrow.");
+            voiceProcessing = false;
+            return;
+        }
+
+        if (!response.ok || data.error || !data.answer) {
+            throw new Error(data.error || "Garona could not answer.");
+        }
+
+        if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+        }
+
+        addMessage("assistant", data.answer);
+        voiceResponse.textContent = data.answer;
+
+        await loadConversations();
+
+        if (data.audio_url && voiceModeActive) {
+            setVoiceState("speaking", "Garona is speaking...",
+                "Listen to the answer.");
+
+            voiceAudio = new Audio(data.audio_url);
+
+            voiceAudio.onended = () => {
+                voiceAudio = null;
+                voiceProcessing = false;
+
+                if (voiceModeActive && !voiceMuted) {
+                    setVoiceState("listening", "Listening...",
+                        "You can ask another question.");
+                    startVoiceListening();
+                }
+            };
+
+            voiceAudio.onerror = () => {
+                voiceAudio = null;
+                voiceProcessing = false;
+
+                if (voiceModeActive && !voiceMuted) {
+                    setVoiceState("listening", "Listening...",
+                        "You can ask another question.");
+                    startVoiceListening();
+                }
+            };
+
+            try {
+                await voiceAudio.play();
+            } catch (error) {
+                voiceAudio = null;
+                voiceProcessing = false;
+
+                if (voiceModeActive && !voiceMuted) {
+                    setVoiceState("listening", "Listening...",
+                        "Audio could not play. You can continue speaking.");
+                    startVoiceListening();
+                }
+            }
+        } else {
+            voiceProcessing = false;
+            setVoiceState("listening", "Listening...",
+                "Voice response unavailable. You can continue speaking.");
+
+            if (voiceModeActive && !voiceMuted) {
+                startVoiceListening();
+            }
+        }
+
+    } catch (error) {
+        console.error("Voice chat error:", error);
+
+        voiceProcessing = false;
+        setVoiceState("error", "Something went wrong",
+            error.message || "Please try speaking again.");
+
+        if (voiceModeActive && !voiceMuted) {
+            scheduleVoiceListening(1500);
+        }
+    }
+}
+
+function toggleVoiceMute() {
+    if (!voiceModeActive) return;
+
+    voiceMuted = !voiceMuted;
+
+    if (voiceMuted) {
+        stopVoiceListening();
+        voiceMuteIcon.textContent = "▶";
+        voiceMuteLabel.textContent = "Unmute";
+
+        if (!voiceProcessing) {
+            setVoiceState("muted", "Microphone muted",
+                "Unmute when you are ready to speak.");
+        }
+    } else {
+        voiceMuteIcon.textContent = "Ⅱ";
+        voiceMuteLabel.textContent = "Mute";
+
+        if (!voiceProcessing) {
+            setVoiceState("listening", "Listening...",
+                "Speak naturally. Garona is listening.");
+            startVoiceListening();
+        }
+    }
+}
+
+function endVoiceMode() {
+    voiceModeActive = false;
+    voiceMuted = false;
+    voiceProcessing = false;
+    voicePendingText = "";
+
+    clearTimeout(voiceSilenceTimer);
+    stopVoiceListening();
+
+    if (voiceAudio) {
+        voiceAudio.pause();
+        voiceAudio.currentTime = 0;
+        voiceAudio = null;
+    }
+
+    voiceMode.hidden = true;
+    voiceOrb.dataset.state = "";
+}
+
+
+// SPEECH-TO-TEXT DICTATION
+let dictationActive = false;
+let dictationFinalText = "";
+const originalMicMarkup = voiceBtn.innerHTML;
+
+function resetDictationButton() {
+    dictationActive = false;
+    voiceBtn.classList.remove("is-recording");
+    voiceBtn.innerHTML = originalMicMarkup;
+    voiceBtn.setAttribute("aria-label", "Start speech-to-text");
+    voiceBtn.title = "Speech to text";
+}
+
+function toggleDictation() {
+    if (!VoiceRecognition) {
+        voiceStatus.textContent =
+            "Speech recognition is not supported in this browser.";
+        return;
+    }
+
+    if (dictationActive) {
+        try {
+            recognition?.stop();
+        } catch (error) {
+            resetDictationButton();
+        }
+        return;
+    }
+
+    if (recognition) return;
+
+    dictationActive = true;
+    dictationFinalText = "";
+
+    voiceBtn.classList.add("is-recording");
+    voiceBtn.setAttribute("aria-label", "Stop recording");
+    voiceBtn.title = "Stop recording";
+    voiceBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="20" height="20"
+             fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>`;
+
+    voiceStatus.textContent = "Listening... Tap the microphone to stop.";
+
+    recognition = new VoiceRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = event => {
+        let interimText = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+
+            if (event.results[i].isFinal) {
+                dictationFinalText += transcript + " ";
+            } else {
+                interimText += transcript;
+            }
+        }
+
+        if (interimText) {
+            voiceStatus.textContent = "Hearing: " + interimText;
+        }
+    };
+
+    recognition.onerror = event => {
+        if (event.error !== "aborted" && event.error !== "no-speech") {
+            voiceStatus.textContent =
+                "Recording error: " + event.error;
+        }
+    };
+
+    recognition.onend = () => {
+        const transcript = dictationFinalText.trim();
+
+        recognition = null;
+        resetDictationButton();
+
+        if (transcript) {
+            input.value = (input.value.trim()
+                ? input.value.trim() + " "
+                : "") + transcript;
+
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.focus();
+            voiceStatus.textContent = "Speech added. Review and send.";
+        } else if (dictationActive === false) {
+            voiceStatus.textContent = "No speech detected.";
+        }
+    };
+
+    try {
+        recognition.start();
+    } catch (error) {
+        recognition = null;
+        resetDictationButton();
+        voiceStatus.textContent = "Could not start microphone. Try again.";
+    }
+}
+
+voiceBtn.addEventListener("click", toggleDictation);
+voiceModeBtn.addEventListener("click", openVoiceMode);
+
+voiceMuteBtn.addEventListener("click", toggleVoiceMute);
+voiceEndBtn.addEventListener("click", endVoiceMode);
+voiceCloseBtn.addEventListener("click", endVoiceMode);
 
 /* MOBILE SIDEBAR */
 
@@ -1135,3 +1513,82 @@ imageEditorModal.addEventListener("click", event => {
         closeImageEditor();
     }
 });
+
+// GARONA AI — Appearance / Theme settings
+(() => {
+    function applyTheme(theme) {
+        const validTheme = ["system", "light", "dark"].includes(theme)
+            ? theme : "system";
+
+        document.documentElement.dataset.theme = validTheme;
+        localStorage.setItem("garona-theme", validTheme);
+
+        document.querySelectorAll("[data-theme-choice]").forEach(button => {
+            const selected = button.dataset.themeChoice === validTheme;
+            button.classList.toggle("selected", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+    }
+
+    window.applyGaronaTheme = applyTheme;
+    applyTheme(localStorage.getItem("garona-theme") || "system");
+})();
+
+// GARONA AI — Settings panel
+(() => {
+    const overlay = document.getElementById("settingsOverlay");
+    const openButton = document.getElementById("settingsTrigger");
+    const closeButton = document.getElementById("closeSettings");
+    const panel = document.getElementById("settingsPanel");
+
+    if (!overlay || !openButton || !closeButton || !panel) return;
+
+    function openSettings() {
+        overlay.hidden = false;
+        openButton.setAttribute("aria-expanded", "true");
+        closeButton.focus();
+    }
+
+    function closeSettings() {
+        overlay.hidden = true;
+        openButton.setAttribute("aria-expanded", "false");
+        openButton.focus();
+    }
+
+    openButton.addEventListener("click", openSettings);
+    closeButton.addEventListener("click", closeSettings);
+
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeSettings();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !overlay.hidden) {
+            closeSettings();
+        }
+    });
+
+    // Keep Settings appearance buttons synchronized with the main theme menu.
+    const themeButtons = panel.querySelectorAll("[data-theme-choice]");
+
+    themeButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            const theme = button.dataset.themeChoice;
+            if (window.applyGaronaTheme) {
+                window.applyGaronaTheme(theme);
+            }
+        });
+    });
+
+    // Synchronize selected appearance when Settings is opened.
+    openButton.addEventListener("click", () => {
+        const currentTheme =
+            localStorage.getItem("garona-theme") || "system";
+
+        themeButtons.forEach(button => {
+            const selected = button.dataset.themeChoice === currentTheme;
+            button.classList.toggle("selected", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+    });
+})();

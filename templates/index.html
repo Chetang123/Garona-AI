@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#000000">
-    <title>GARONA AI — Your Garo Assistant</title>
+    <title>Garona Ai — Your Garo Assistant</title>
+    <link rel="icon" href="/static/assets/garona-symbol.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -12,12 +13,14 @@
 <div class="app-shell">
 
     <aside class="sidebar" id="sidebar">
-        <div class="brand">
-            <div class="brand-icon">G</div>
-            <div class="brand-text">
-                <b>GARONA AI</b>
-                <small>Your Garo Assistant</small>
-            </div>
+        <div class="brand brand-lockup">
+            <svg class="brand-symbol" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M46.8 17.6A21 21 0 1 0 53 32H34"
+                      fill="none" stroke="currentColor"
+                      stroke-width="6" stroke-linecap="round"
+                      stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">Garona Ai</span>
         </div>
 
         <button class="new-chat" id="newChat">
@@ -30,18 +33,19 @@
             <p class="history-empty">Your conversations will appear here.</p>
         </div>
 
-        <div class="sidebar-bottom">
-            <div class="creator-mark">G</div>
-            <div>
-                <b>GARONA AI</b>
-                <small>Created in Garo Hills</small>
-            </div>
-
-            <a href="{{ url_for('logout') }}" class="logout-button">
-                <span>↪</span>
-                <span>Log out</span>
-            </a>
+        <div class="sidebar-settings">
+            <button type="button" class="settings-trigger" id="settingsTrigger"
+                    aria-expanded="false" aria-controls="settingsPanel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/>
+                </svg>
+                <span>Settings</span>
+            </button>
         </div>
+
     </aside>
 
     <main class="main">
@@ -50,9 +54,14 @@
             <button class="mobile-menu" id="mobileMenu"
                     aria-label="Open menu">☰</button>
 
-            <div class="mobile-brand">
-                <span class="mobile-logo">G</span>
-                GARONA AI
+            <div class="mobile-brand brand-lockup">
+                <svg class="brand-symbol" viewBox="0 0 64 64" aria-hidden="true">
+                    <path d="M46.8 17.6A21 21 0 1 0 53 32H34"
+                          fill="none" stroke="currentColor"
+                          stroke-width="6" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+                <span class="brand-name">Garona Ai</span>
             </div>
 
             <div class="topbar-right">
@@ -168,6 +177,20 @@
                 </button>
 
                 <button
+                    type="button"
+                    class="voice-mode-trigger"
+                    id="voiceModeBtn"
+                    title="Start voice conversation"
+                    aria-label="Start voice conversation">
+                    <svg viewBox="0 0 24 24" width="23" height="23"
+                         fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M2 10v4M6 6v12M10 3v18M14 7v10M18 5v14M22 10v4"/>
+                    </svg>
+                </button>
+
+                <button
                     type="submit"
                     class="send-btn"
                     id="sendBtn"
@@ -204,6 +227,109 @@
             </div>
 
         </footer>
+
+        <section class="voice-mode" id="voiceMode" hidden
+                 role="dialog" aria-modal="true" aria-label="Garona Voice Mode">
+            <header class="voice-mode-header">
+                <div class="voice-mode-brand">
+                    <span class="voice-mode-logo">G</span>
+                    <span>GARONA AI</span>
+                </div>
+                <button type="button" id="voiceCloseBtn"
+                        class="voice-close-btn" aria-label="End voice mode">×</button>
+            </header>
+
+            <div class="voice-mode-center">
+                <div class="voice-orb" id="voiceOrb">
+                    <div class="voice-orb-inner"></div>
+                </div>
+                <h2 id="voiceModeStatus">Listening...</h2>
+                <p id="voiceModeHint">Speak naturally. Garona is listening.</p>
+                <div class="voice-transcript" id="voiceTranscript"></div>
+                <div class="voice-response" id="voiceResponse"></div>
+            </div>
+
+            <footer class="voice-mode-controls">
+                <button type="button" id="voiceMuteBtn" class="voice-control">
+                    <span id="voiceMuteIcon">Ⅱ</span>
+                    <small id="voiceMuteLabel">Mute</small>
+                </button>
+                <button type="button" id="voiceEndBtn"
+                        class="voice-control voice-end-control">
+                    <span>×</span>
+                    <small>End</small>
+                </button>
+            </footer>
+        </section>
+
+        <div class="settings-overlay" id="settingsOverlay" hidden>
+            <section class="settings-panel" id="settingsPanel"
+                     role="dialog" aria-modal="true"
+                     aria-labelledby="settingsTitle">
+
+                <header class="settings-header">
+                    <div>
+                        <h2 id="settingsTitle">Settings</h2>
+                        <p>Manage your Garona AI experience</p>
+                    </div>
+                    <button type="button" id="closeSettings"
+                            aria-label="Close settings">×</button>
+                </header>
+
+                <div class="settings-content">
+                    <section class="settings-section">
+                        <h3>Account</h3>
+                        <div class="settings-account">
+                            <div class="settings-avatar">
+                                {{ username[:1]|upper }}
+                            </div>
+                            <div class="settings-account-info">
+                                <strong>{{ username }}</strong>
+                                <span>{{ email }}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="settings-section">
+                        <h3>Appearance</h3>
+                        <p>Choose how Garona AI looks on your device.</p>
+                        <div class="settings-theme-options">
+                            <button type="button" data-theme-choice="system">
+                                <span>◐</span>
+                                <span>System</span>
+                                <span class="theme-check"></span>
+                            </button>
+                            <button type="button" data-theme-choice="light">
+                                <span>☀</span>
+                                <span>Light</span>
+                                <span class="theme-check"></span>
+                            </button>
+                            <button type="button" data-theme-choice="dark">
+                                <span>☾</span>
+                                <span>Dark</span>
+                                <span class="theme-check"></span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="settings-section">
+                        <h3>About</h3>
+                        <div class="settings-about">
+                            <strong>Garona AI</strong>
+                            <span>Your Garo Assistant</span>
+                            <span>Created in Garo Hills</span>
+                        </div>
+                    </section>
+
+                    <section class="settings-section settings-logout-section">
+                        <a href="{{ url_for('logout') }}" class="settings-logout">
+                            <span>↪</span>
+                            <span>Log out</span>
+                        </a>
+                    </section>
+                </div>
+            </section>
+        </div>
 
     </main>
 </div>
