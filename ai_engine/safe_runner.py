@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OPERATIONS = {"differentiate": "differentiate",
               "integrate": "integrate_indefinite",
               "solve": "solve_polynomial",
-              "definite": "integrate_definite"}
+              "definite": "integrate_definite",
+              "limit": "find_limit"}
 
 
 def run_calculation(operation, expression, variable="x", timeout=8,
@@ -37,6 +38,8 @@ def _worker():
     args = [request["expression"], request["variable"]]
     if request["operation"] == "definite":
         args += [request["lower"], request["upper"]]
+    elif request["operation"] == "limit":
+        args += [request["lower"]]
     print(json.dumps(function(*args)))
 
 

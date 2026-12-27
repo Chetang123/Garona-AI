@@ -154,3 +154,36 @@ def integrate_definite(expression, variable, lower, upper):
     except (ValueError, SyntaxError, TypeError, ArithmeticError,
             NotImplementedError, RecursionError) as error:
         return {"ok": False, "error": str(error)}
+
+
+def find_limit(expression, variable, point):
+    """Two-sided limit, or a limit at oo / -oo."""
+    try:
+        if variable not in VARIABLES:
+            raise ValueError("Variable must be x, y, z or t.")
+        expr = parse(expression)
+        symbol = VARIABLES[variable]
+        if expr.free_symbols - {symbol}:
+            raise ValueError("Only one variable is supported.")
+        h = sp.Rational(1, 10**8)
+        if point in ("oo", "-oo"):
+            sign = 1 if point == "oo" else -1
+            target, direction = sign * sp.oo, "-" if sign == 1 else "+"
+            samples = [sign / h]
+        else:
+            target, direction = parse(point), "+-"
+            if target.free_symbols:
+                raise ValueError("The point must be a number.")
+            samples = [target - h, target + h]
+        result = sp.limit(expr, symbol, target, direction)
+        if not (result.is_real and result.is_finite):
+            raise ValueError("No finite limit could be verified.")
+        for sample in samples:
+            value = expr.evalf(50, subs={symbol: sample})
+            if not (value.is_real and bool(
+                    abs(value - result.evalf(50)) <= 1e-3 * max(1, abs(result)))):
+                raise ValueError("Numerical check did not agree.")
+        return {"ok": True, "result": str(result), "check": "numeric"}
+    except (ValueError, SyntaxError, TypeError, ArithmeticError,
+            NotImplementedError, RecursionError) as error:
+        return {"ok": False, "error": str(error)}
