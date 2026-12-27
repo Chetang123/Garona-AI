@@ -3,6 +3,7 @@ import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from ai_engine.gemini_tool import calculate_calculus
 
 # =========================================================
 # LOAD ENVIRONMENT
@@ -380,7 +381,9 @@ def ask_garona(
                         "system_instruction": SYSTEM_PROMPT,
                         "temperature": 0.7,
                         "max_output_tokens": max_output_tokens,
-                        "thinking_config": {"thinking_level": "low"}
+                        "thinking_config": {"thinking_level": "low"},
+                        "tools": [calculate_calculus],
+                        "automatic_function_calling": {"maximum_remote_calls": 3}
                     }
                 )
                 break
