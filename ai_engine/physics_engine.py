@@ -62,3 +62,46 @@ def projectile(speed, speed_unit, angle_degrees):
                 "assumptions": "Level ground, no air resistance, g = 9.81 m/s^2"}
     except (ValueError, TypeError) as error:
         return {"ok": False, "error": str(error)}
+
+
+UNITS.update({"voltage": ("V", "mV", "kV"), "current": ("A", "mA"),
+              "resistance": ("ohm", "kohm"), "flux": ("Wb", "mWb"),
+              "time": ("s", "ms")})
+SI.update({"voltage": "V", "current": "A", "resistance": "ohm",
+           "flux": "Wb", "time": "s"})
+
+
+def ohms_law(voltage=None, current=None, resistance=None):
+    """Give exactly two of these as (value, unit)."""
+    try:
+        given = {"voltage": voltage, "current": current, "resistance": resistance}
+        v = {k: _to_si(k, *q) for k, q in given.items() if q is not None}
+        if len(v) != 2:
+            raise ValueError("Give exactly two quantities.")
+        if "voltage" not in v:
+            name, value = "voltage", v["current"] * v["resistance"]
+        elif "current" not in v:
+            name, value = "current", v["voltage"] / v["resistance"]
+        else:
+            name, value = "resistance", v["voltage"] / v["current"]
+        if v.get("resistance", value if name == "resistance" else 0) <= 0:
+            raise ValueError("Resistance must be positive.")
+        return {"ok": True, "quantity": name, "value": value,
+                "unit": SI[name], "formula": "V = I R"}
+    except (ValueError, TypeError, ZeroDivisionError) as error:
+        return {"ok": False, "error": str(error)}
+
+
+def induced_emf(turns, flux_change, flux_unit, time, time_unit):
+    """Average EMF magnitude from Faraday's law."""
+    try:
+        if type(turns) not in (int, float) or turns < 1 or turns != int(turns):
+            raise ValueError("Turns must be a positive whole number.")
+        flux = _to_si("flux", flux_change, flux_unit)
+        seconds = _to_si("time", time, time_unit)
+        if seconds <= 0:
+            raise ValueError("Time must be positive.")
+        return {"ok": True, "average_emf_V": abs(turns * flux / seconds),
+                "formula": "|EMF| = N |change in flux| / time"}
+    except (ValueError, TypeError, OverflowError) as error:
+        return {"ok": False, "error": str(error)}
