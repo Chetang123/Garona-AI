@@ -127,3 +127,30 @@ def solve_polynomial(expression, variable="x"):
     except (ValueError, SyntaxError, TypeError, ArithmeticError,
             NotImplementedError, RecursionError, sp.PolynomialError) as error:
         return {"ok": False, "error": str(error)}
+
+
+def integrate_definite(expression, variable, lower, upper):
+    try:
+        if variable not in VARIABLES:
+            raise ValueError("Variable must be x, y, z or t.")
+        expr = parse(expression)
+        symbol = VARIABLES[variable]
+        a, b = parse(lower), parse(upper)
+        if expr.free_symbols - {symbol} or a.free_symbols or b.free_symbols:
+            raise ValueError("Only one variable and numeric limits are supported.")
+        interval = sp.Interval(sp.Min(a, b), sp.Max(a, b))
+        domain = sp.calculus.util.continuous_domain(expr, symbol, sp.S.Reals)
+        if interval.is_subset(domain) is not True:
+            raise ValueError("Function may be undefined inside these limits.")
+        exact = sp.integrate(expr, (symbol, a, b))
+        if exact.has(sp.Integral, sp.oo, sp.zoo, sp.nan):
+            raise ValueError("Could not solve this integral reliably.")
+        estimate = sp.Integral(expr, (symbol, a, b)).evalf(20)
+        value = exact.evalf(20)
+        if not bool(abs(value - estimate) <= 1e-8 * max(1, abs(value))):
+            raise ValueError("Numerical check did not agree.")
+        return {"ok": True, "result": str(exact),
+                "approximate": str(sp.N(value, 10)), "check": "numeric"}
+    except (ValueError, SyntaxError, TypeError, ArithmeticError,
+            NotImplementedError, RecursionError) as error:
+        return {"ok": False, "error": str(error)}

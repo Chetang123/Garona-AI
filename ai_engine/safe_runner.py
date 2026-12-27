@@ -6,16 +6,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OPERATIONS = {"differentiate": "differentiate",
               "integrate": "integrate_indefinite",
-              "solve": "solve_polynomial"}
+              "solve": "solve_polynomial",
+              "definite": "integrate_definite"}
 
 
-def run_calculation(operation, expression, variable="x", timeout=8):
+def run_calculation(operation, expression, variable="x", timeout=8,
+                    lower="", upper=""):
     if operation not in OPERATIONS:
         return {"ok": False, "error": "Unsupported operation."}
     try:
         request = json.dumps({"operation": operation,
                               "expression": expression,
-                              "variable": variable})
+                              "variable": variable,
+                              "lower": lower, "upper": upper})
         done = subprocess.run(
             [sys.executable, "-m", "ai_engine.safe_runner"],
             input=request, capture_output=True, text=True,
@@ -31,7 +34,10 @@ def _worker():
     from ai_engine import math_engine
     request = json.load(sys.stdin)
     function = getattr(math_engine, OPERATIONS[request["operation"]])
-    print(json.dumps(function(request["expression"], request["variable"])))
+    args = [request["expression"], request["variable"]]
+    if request["operation"] == "definite":
+        args += [request["lower"], request["upper"]]
+    print(json.dumps(function(*args)))
 
 
 if __name__ == "__main__":
