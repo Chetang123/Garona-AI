@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from ai_engine.gemini_tool import calculate_calculus
+from ai_engine.physics_tool import calculate_newton, calculate_projectile
 
 # =========================================================
 # LOAD ENVIRONMENT
@@ -382,7 +383,7 @@ def ask_garona(
                         "temperature": 0.7,
                         "max_output_tokens": max_output_tokens,
                         "thinking_config": {"thinking_level": "low"},
-                        "tools": [calculate_calculus],
+                        "tools": [calculate_calculus, calculate_newton, calculate_projectile],
                         "automatic_function_calling": {"maximum_remote_calls": 3}
                     }
                 )
