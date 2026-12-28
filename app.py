@@ -9,6 +9,7 @@ from garo_brain.learning.community import (
     get_my_contributions
 )
 import sqlite3
+import turso_db
 import os
 import io
 from pypdf import PdfReader
@@ -129,6 +130,8 @@ def extract_document_text(filename, file_data):
 # =========================================================
 
 def get_db():
+    if os.getenv("TURSO_DATABASE_URL"):
+        return turso_db.connect()
     conn = sqlite3.connect(str(DATABASE), timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
