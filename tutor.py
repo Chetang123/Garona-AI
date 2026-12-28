@@ -382,7 +382,7 @@ def ask_garona(
                         "system_instruction": SYSTEM_PROMPT,
                         "temperature": 0.7,
                         "max_output_tokens": max_output_tokens,
-                        "thinking_config": {"thinking_level": "low"},
+                        "thinking_config": {"thinking_level": "high"},
                         "tools": [calculate_calculus, calculate_newton, calculate_projectile,
                                   calculate_ohms_law, calculate_induced_emf, calculate_tunneling],
                         "automatic_function_calling": {"maximum_remote_calls": 3}
