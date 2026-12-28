@@ -19,5 +19,5 @@ def calculate_calculus(operation: str, expression: str, variable: str,
     """
     result = run_calculation(operation, expression, variable,
                              lower=lower, upper=upper)
-    print("CALCULATOR:", operation, result.get("ok"))
+    print("CALCULATOR:", operation, result.get("ok"), repr(expression), result.get("error"), flush=True)
     return result
