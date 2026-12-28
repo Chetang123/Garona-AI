@@ -1,3 +1,4 @@
+import re
 import ast
 import operator
 import sympy as sp
@@ -47,6 +48,7 @@ def _build(node):
 def parse(text):
     if not isinstance(text, str) or not text.strip() or len(text) > 200:
         raise ValueError("Expression must be 1 to 200 characters.")
+    text = re.sub(r"(?<![A-Za-z_\d.])(\d+(?:\.\d+)?)\s*(?=(?:x|y|z|t|pi|e|sin|cos|tan|exp|log|sqrt)\b|\()", r"\1*", text)
     tree = ast.parse(text.strip().replace("^", "**"), mode="eval")
     return _build(tree.body)
 
