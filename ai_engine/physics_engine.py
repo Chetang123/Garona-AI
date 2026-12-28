@@ -105,3 +105,29 @@ def induced_emf(turns, flux_change, flux_unit, time, time_unit):
                 "formula": "|EMF| = N |change in flux| / time"}
     except (ValueError, TypeError, OverflowError) as error:
         return {"ok": False, "error": str(error)}
+
+
+def tunneling(energy_eV, barrier_eV, width_nm):
+    """Electron and rectangular barrier, with 0 < E < V0."""
+    try:
+        if not (0 < energy_eV < barrier_eV <= 1e6 and 0 < width_nm <= 1000):
+            raise ValueError("Need 0 < E < V0 and a positive width.")
+        m, hbar, q = 9.109e-31, 1.055e-34, 1.602e-19
+        E, V, a = energy_eV * q, barrier_eV * q, width_nm * 1e-9
+        kappa = math.sqrt(2 * m * (V - E)) / hbar
+        ka = kappa * a
+        if ka > 300:
+            raise ValueError("Barrier too thick to compute reliably.")
+        T = 1 / (1 + V**2 * math.sinh(ka)**2 / (4 * E * (V - E)))
+
+        # Independent check: match the wave at both edges of the barrier
+        k = math.sqrt(2 * m * E) / hbar
+        psi = math.cosh(ka) - 1j * k * math.sinh(ka) / kappa
+        slope = -kappa * math.sinh(ka) + 1j * k * math.cosh(ka)
+        incident = (psi + slope / (1j * k)) / 2
+        if not math.isclose(T, 1 / abs(incident)**2, rel_tol=1e-8):
+            raise ValueError("Verification failed.")
+        return {"ok": True, "energy_difference_J": V - E,
+                "kappa_per_m": kappa, "kappa_a": ka, "transmission": T}
+    except (ValueError, TypeError, ArithmeticError) as error:
+        return {"ok": False, "error": str(error)}

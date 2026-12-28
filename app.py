@@ -600,7 +600,7 @@ def generate_with_gemini(
     try:
         result = ask_garona(
             question,
-            max_output_tokens=1024,
+            max_output_tokens=8192,
             context=context,
             knowledge_context=knowledge_context,
             image_data=image_data,

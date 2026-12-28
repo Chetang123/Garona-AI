@@ -49,3 +49,14 @@ def calculate_induced_emf(turns: int, flux_change: float, flux_unit: str,
     result = induced_emf(turns, flux_change, flux_unit, time, time_unit)
     print("CALCULATOR: emf", result.get("ok"))
     return result
+
+
+def calculate_tunneling(energy_eV: float, barrier_eV: float,
+                        width_nm: float) -> dict:
+    """Probability that an ELECTRON tunnels through a rectangular barrier,
+    only when its energy is below the barrier height.
+    """
+    from ai_engine.physics_engine import tunneling
+    result = tunneling(energy_eV, barrier_eV, width_nm)
+    print("CALCULATOR: tunneling", result.get("ok"))
+    return result
