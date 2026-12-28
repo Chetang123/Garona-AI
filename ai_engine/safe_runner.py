@@ -11,7 +11,7 @@ OPERATIONS = {"differentiate": "differentiate",
               "limit": "find_limit"}
 
 
-def run_calculation(operation, expression, variable="x", timeout=8,
+def run_calculation(operation, expression, variable="x", timeout=30,
                     lower="", upper=""):
     if operation not in OPERATIONS:
         return {"ok": False, "error": "Unsupported operation."}
